@@ -152,8 +152,10 @@
         
         .nav-menu {
             display: flex;
+            flex-wrap: wrap; /* 10 links: wrap to a second row instead of overflowing (e.g. 1366px laptops) */
+            justify-content: flex-end;
             list-style: none;
-            gap: 25px;
+            gap: 8px 25px;
         }
         
         .nav-menu a {
@@ -1049,6 +1051,7 @@
             margin-bottom: 15px;
             display: flex;
             align-items: flex-start;
+            overflow-wrap: anywhere; /* long e-mail address wraps instead of being cut off */
         }
         
         .footer-col ul li i {
