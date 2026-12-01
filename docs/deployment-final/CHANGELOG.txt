@@ -1,9 +1,20 @@
 ======================================================================
 VICTORY TODAY EDUCATION - CHANGELOG
-CHANGELOG.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+CHANGELOG.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
 ======================================================================
 
-Version v1.0.0 - 1 December 2026
+Version v1.0.1 - 1 December 2026  (LATEST APPROVED PACKAGE - supersedes
+v1.0.0; do not deploy v1.0.0)
+  - Contact e-mail corrected (owner approved): the website now shows
+    info@victorytodayeducation.com in the footer, the contact section, the
+    contact-form error message and the policy pages. The old address
+    info@victorytoday.edu does not exist.
+  - DATABASE-SETUP.txt: clear rule for fresh-install schema versus
+    migrations (section 0). referral_mappings kept by owner decision.
+  - No other code, design, feature or database change. Everything below
+    (v1.0.0) still applies.
+
+Version v1.0.0 - 1 December 2026  (superseded by v1.0.1)
 Source: branch final-optimization (exact commit in PACKAGE-INFO.txt).
 Previous delivery: vtee-live-20261113 (master commit edfae50).
 No feature was added or removed. No design change.
@@ -186,12 +197,8 @@ cleanup report delivered with this package; none was deleted.
 6. OPEN ITEMS / BLOCKERS
 ----------------------------------------------------------------------
 
-[OWNER] The website shows the e-mail address info@victorytoday.edu (footer,
-        contact section, contact-form error text). The domain
-        victorytoday.edu does not exist (checked 1 Dec 2026), so e-mails to
-        it are lost. The working mailbox is info@victorytodayeducation.com.
-        Not changed in this package (content change needs the owner's
-        approval); a one-line fix is ready.
+[DONE v1.0.1] Website e-mail corrected from info@victorytoday.edu (domain
+        does not exist) to info@victorytodayeducation.com.
 [OWNER] Razorpay TEST keys, then LIVE keys after testing.
 [OWNER] SMTP password for info@victorytodayeducation.com.
 [OWNER] GST rate / inclusive or exclusive; hard-copy shipping charge and

@@ -1,6 +1,6 @@
 ======================================================================
 VICTORY TODAY EDUCATION - SERVER SETTINGS (.env)
-ENV-CONFIGURATION.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+ENV-CONFIGURATION.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
 ======================================================================
 
 This document contains NO real passwords or keys. Real values are typed

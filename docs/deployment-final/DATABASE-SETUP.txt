@@ -1,7 +1,32 @@
 ======================================================================
 VICTORY TODAY EDUCATION - DATABASE SETUP
-DATABASE-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+DATABASE-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
 ======================================================================
+
+
+----------------------------------------------------------------------
+0. WHICH FILES TO RUN - READ FIRST
+----------------------------------------------------------------------
+
+Use EXACTLY ONE of the two ways below. Never run both on the same
+database.
+
+  A. NEW, EMPTY database (the normal case for the live site):
+       run 01-schema.sql, then 02-initial-data.sql.     -> section 3
+       Do NOT run anything in migrations/.
+
+  B. EXISTING database that already holds data (upgrade):
+       run ONLY the migrations that are not yet applied, in number
+       order.                                           -> section 4
+       Do NOT run 01-schema.sql or 02-initial-data.sql (they would fail
+       on existing tables or duplicate the settings rows).
+
+  Not sure which? In phpMyAdmin, an empty database (no tables) = case A.
+  Tables present = case B; php scripts/check_config.php then shows each
+  "migration 00X ... applied" line as PASS (applied) or FAIL (missing).
+
+Both ways produce the same final structure (verified). Nothing in this
+package deletes tables, columns or data.
 
 
 ----------------------------------------------------------------------
@@ -161,8 +186,8 @@ blocked by the database (books are archived instead, in the admin panel).
 
 7.1 referral_mappings: unused table. No code reads or writes it (0 rows
     in development). Orders store the partner directly in
-    orders.referral_partner_id. Recommendation: remove in a later
-    version. KEPT in this package (removing tables needs approval).
+    orders.referral_partner_id. KEPT by owner decision (1 Dec 2026)
+    for backward compatibility. Do not remove it.
 7.2 commissions.clawback_due: legacy column, always 0 (no automatic
     commission reversal by owner decision). Still read by two admin
     screens, so removing it needs a code change. KEPT unchanged by owner

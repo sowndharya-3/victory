@@ -1,6 +1,6 @@
 ======================================================================
 VICTORY TODAY EDUCATION - POST-DEPLOYMENT TESTING CHECKLIST
-TESTING-CHECKLIST.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+TESTING-CHECKLIST.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
 ======================================================================
 
 Tick each box. Write the date and the tester's name at the end. Stop and

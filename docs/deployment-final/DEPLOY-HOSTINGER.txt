@@ -1,6 +1,6 @@
 ======================================================================
 VICTORY TODAY EDUCATION - HOSTINGER DEPLOYMENT
-DEPLOY-HOSTINGER.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+DEPLOY-HOSTINGER.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
 ======================================================================
 
 Follow the steps in order. Do not skip a step. Stop and report if a step

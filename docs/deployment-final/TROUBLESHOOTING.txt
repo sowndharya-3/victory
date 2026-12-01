@@ -1,6 +1,6 @@
 ======================================================================
 VICTORY TODAY EDUCATION - TROUBLESHOOTING
-TROUBLESHOOTING.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+TROUBLESHOOTING.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
 ======================================================================
 
 First step for ANY backend problem:

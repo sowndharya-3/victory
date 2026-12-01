@@ -3,7 +3,7 @@ VICTORY TODAY EDUCATION - FINAL DEPLOYMENT PACKAGE
 README.txt
 ======================================================================
 
-Package ......... VTEE-FINAL-DEPLOYMENT-v1.0.0
+Package ......... VTEE-FINAL-DEPLOYMENT-v1.0.1
 Built ........... 1 December 2026
 Website ......... https://victorytodayeducation.com
 Hosting ......... Hostinger
@@ -37,7 +37,7 @@ Tags used in every document:
 2. PACKAGE CONTENTS
 ----------------------------------------------------------------------
 
-VTEE-FINAL-DEPLOYMENT-v1.0.0/
+VTEE-FINAL-DEPLOYMENT-v1.0.1/
 |
 |-- PACKAGE-INFO.txt          version, source commit, file checksums
 |

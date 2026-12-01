@@ -1,6 +1,6 @@
 ======================================================================
 VICTORY TODAY EDUCATION - RAZORPAY PAYMENT SETUP
-RAZORPAY-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+RAZORPAY-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
 ======================================================================
 
 STATUS [CONFIRMED]: the Razorpay integration is complete in the code and
