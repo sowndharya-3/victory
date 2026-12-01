@@ -15,8 +15,10 @@ A. SERVER AND SECURITY
 ----------------------
 [ ] A1  php scripts/check_config.php : no FAIL line
 [ ] A2  https://victorytodayeducation.com/api/health -> {"status":"ok"}
-[ ] A3  https://victorytodayeducation.com/vtee-backend/config/env.php -> 404
-[ ] A4  https://victorytodayeducation.com/api/.env -> 404 or 403
+[ ] A3  https://victorytodayeducation.com/vtee-backend/config/env.php -> shows
+        the website home page (not a blank page, not PHP output)
+[ ] A4  https://victorytodayeducation.com/api/.env -> 404
+        https://victorytodayeducation.com/api/.htaccess -> 403 or 404
 [ ] A5  https://victorytodayeducation.com/api/src/routes.php -> 404
 [ ] A6  http:// (without s) redirects to https://
 [ ] A7  Cron job ran at least once: vtee-reconcile.log exists, no

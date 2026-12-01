@@ -67,7 +67,8 @@ STEP 2. MOVE THE OLD BACKEND OUT OF public_html (security)
     (File Manager: move public_html/vtee-backend one level up and rename
     it vtee-backend-old.)
 2.2 Check: https://victorytodayeducation.com/vtee-backend/config/env.php
-    must now answer 404.
+    must now show the WEBSITE HOME PAGE (the normal page fallback), not a
+    blank page or PHP output. Nothing of the backend is reachable any more.
 2.3 If vtee-backend-old contains a .env file with real values, keep it
     aside; you may copy values from it in step 7. Delete
     vtee-backend-old only after the new site works.
