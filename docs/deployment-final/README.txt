@@ -110,6 +110,9 @@ Required:
   [ ] Cron jobs (every 15 minutes)
   [ ] Outgoing SMTP to smtp.hostinger.com (port 465 or 587)
   [ ] Upload limit 50 MB or more (book PDFs are 7-9 MB)
+  [ ] Disk space: about 60 MB per book (private PDF + prepared reader
+      pages, measured 51 MB for book 2); about 150 MB for the two books
+      with room to spare, plus the database and logs
 
 Required for the ONLINE BOOK READER only:
   [ ] The programs pdfinfo and pdftoppm (package "poppler-utils")
