@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import { captureReferralFromUrl } from './utils/referral'
 import { SessionProvider } from './context/SessionContext'
@@ -11,21 +11,26 @@ import CheckoutPage from './pages/CheckoutPage'
 import OrderResultPage from './pages/OrderResultPage'
 import MyBooksPage from './pages/MyBooksPage'
 import TrackOrderPage from './pages/TrackOrderPage'
-import ReaderPage from './pages/ReaderPage'
 import AccountPage from './pages/AccountPage'
-import AdminLayout from './pages/admin/AdminLayout'
-import AdminDashboardPage from './pages/admin/AdminDashboardPage'
-import AdminBooksPage from './pages/admin/AdminBooksPage'
-import AdminOrdersPage from './pages/admin/AdminOrdersPage'
-import AdminCustomersPage from './pages/admin/AdminCustomersPage'
-import AdminReferralsPage from './pages/admin/AdminReferralsPage'
-import AdminCommissionsPage from './pages/admin/AdminCommissionsPage'
-import AdminRefundsPage from './pages/admin/AdminRefundsPage'
-import AdminSettingsPage from './pages/admin/AdminSettingsPage'
 import PolicyPage from './pages/PolicyPage'
 import { POLICIES } from './content/policies'
 import Header from './components/home/Header'
 import Footer from './components/home/Footer'
+
+// Admin panel and reader are loaded on demand: customers never download admin code, and the home page
+// bundle stays small. Every other page stays in the main bundle (no loading flash on normal navigation).
+const ReaderPage = lazy(() => import('./pages/ReaderPage'))
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'))
+const AdminBooksPage = lazy(() => import('./pages/admin/AdminBooksPage'))
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'))
+const AdminCustomersPage = lazy(() => import('./pages/admin/AdminCustomersPage'))
+const AdminReferralsPage = lazy(() => import('./pages/admin/AdminReferralsPage'))
+const AdminCommissionsPage = lazy(() => import('./pages/admin/AdminCommissionsPage'))
+const AdminRefundsPage = lazy(() => import('./pages/admin/AdminRefundsPage'))
+const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'))
+
+const pageLoading = <div className="container" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>Loading...</div>
 
 function ScrollReveal() {
   useScrollReveal()
@@ -51,6 +56,7 @@ function App() {
       <BrowserRouter>
         <ScrollReveal />
         <ReferralCapture />
+        <Suspense fallback={pageLoading}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/books" element={<BooksPage />} />
@@ -76,6 +82,7 @@ function App() {
           {POLICIES.map(p => <Route key={p.path} path={p.path} element={<PolicyPage policy={p} />} />)}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </SessionProvider>
   )

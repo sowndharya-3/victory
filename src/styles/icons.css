@@ -1,0 +1,51 @@
+/*!
+ * Font Awesome Free 6.4.0 by @fontawesome - https://fontawesome.com
+ * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)
+ * Copyright 2023 Fonticons, Inc.
+ */
+/* ponytail: self-hosted subset of the only 18 icons the site uses; it replaces the full CDN kit (all.min.css
+   + two webfonts, about 350 KB). A new icon name renders as an empty box until it is added here and the two
+   subset fonts are regenerated (see CHANGELOG.txt, "Icons"). */
+@font-face {
+  font-family: "Font Awesome 6 Free";
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+  src: url("../assets/fonts/fa-solid-900-subset.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Font Awesome 6 Brands";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../assets/fonts/fa-brands-400-subset.woff2") format("woff2");
+}
+.fas, .fab {
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1;
+  text-rendering: auto;
+}
+.fas { font-family: "Font Awesome 6 Free"; font-weight: 900; }
+.fab { font-family: "Font Awesome 6 Brands"; font-weight: 400; }
+.fa-bars:before { content: "\f0c9"; }
+.fa-times:before { content: "\f00d"; }
+.fa-map-marker-alt:before { content: "\f3c5"; }
+.fa-building:before { content: "\f1ad"; }
+.fa-phone:before { content: "\f095"; }
+.fa-envelope:before { content: "\f0e0"; }
+.fa-rupee-sign:before { content: "\f156"; }
+.fa-info-circle:before { content: "\f05a"; }
+.fa-handshake:before { content: "\f2b5"; }
+.fa-file-invoice:before { content: "\f570"; }
+.fa-file-alt:before { content: "\f15c"; }
+.fa-eye:before { content: "\f06e"; }
+.fa-exclamation-circle:before { content: "\f06a"; }
+.fa-check-circle:before { content: "\f058"; }
+.fa-bullseye:before { content: "\f140"; }
+.fa-award:before { content: "\f559"; }
+.fa-arrow-up:before { content: "\f062"; }
+.fa-whatsapp:before { content: "\f232"; }
