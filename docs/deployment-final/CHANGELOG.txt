@@ -1,0 +1,189 @@
+======================================================================
+VICTORY TODAY EDUCATION - CHANGELOG
+CHANGELOG.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+======================================================================
+
+Version v1.0.0 - 1 December 2026
+Source: branch final-optimization (exact commit in PACKAGE-INFO.txt).
+Previous delivery: vtee-live-20261113 (master commit edfae50).
+No feature was added or removed. No design change.
+
+
+----------------------------------------------------------------------
+1. PERFORMANCE - WHAT WAS SLOW AND WHY [CONFIRMED by measurement]
+----------------------------------------------------------------------
+
+Measured 1 Dec 2026 on the live site and on local copies of the old and
+new build served the same way, with a throttled mobile profile (150 ms
+latency, 1.6 Mbps, 4x slower CPU), empty cache, median of 3 runs.
+
+1.1 Main cause on the live site today: the API is not connected
+    (/api/... answers 404), so the books page, login, checkout and contact
+    form cannot load data. Fixed by deployment (DEPLOY-HOSTINGER.txt), not
+    by code.
+1.2 Icon font: the site loaded the complete Font Awesome kit from a CDN
+    (a 100 KB stylesheet + 255 KB of fonts) to show 18 icons.
+    -> Replaced with a 3.2 KB subset of exactly those 18 icons, bundled
+       with the site. Every icon checked in the browser: same glyph, same
+       size.
+1.3 Dead image request: the hero section referenced an Unsplash photo
+    that answers 404 (it was never visible). -> Removed; the hero looks
+    the same (it only ever showed the colour gradient).
+1.4 Duplicate image: "WhatsApp Image 2025-12-05 at 9.30.25 AM.jpeg" was a
+    byte-identical, unused copy of founder.jpeg. -> Removed.
+1.5 Founder photo: 1024x768 shown at 320 px. -> Resized to 854x640 (sharp
+    on high-resolution screens), loaded only when scrolled near.
+1.6 One JavaScript bundle for everything: every visitor downloaded the
+    admin panel and the reader. -> Admin panel and reader now load only
+    when opened (main bundle 82.5 KB -> 72.4 KB compressed).
+1.7 Book covers: 1075x1521 px (402 KB / 294 KB) shown at most 360 px.
+    -> Web-sized covers (147 KB / 112 KB) supplied in book-assets/.
+1.8 Online reader: the first time any page is opened the server converts
+    it from the PDF: measured 3.1-5.6 s per page; from cache about
+    0.01 s. -> New script scripts/prerender_book.php prepares all pages
+    once after upload (book 2: 176 pages in 8.5 minutes, then every page
+    opens from cache). Reader code, security and page quality unchanged
+    (lower JPEG quality was tested: only 9 percent smaller, not worth the
+    readability loss).
+1.9 Fonts: preconnect to Google Fonts added; unused Poppins weight 300
+    no longer requested.
+
+Before / after (same server, same throttling):
+  Page      Data transferred   Requests   First content shown
+  -------   ----------------   --------   -------------------
+  Home      620 KB -> 328 KB   18 -> 14   2.79 s -> 2.56 s
+  Books     495 KB -> 217 KB   15 -> 12   1.73 s -> 1.56 s
+  Admin     124 KB -> 102 KB    7 ->  8   1.21 s -> 1.04 s
+  (admin: one extra small request because the admin code now loads
+   separately; total data is lower)
+
+Largest Contentful Paint on the home page did not change measurably
+(about 3.6 s on this slow profile, run-to-run variation +-0.5 s): it is
+set by the Tamil heading, which waits for the Noto Sans Tamil web font
+(about 80 KB from Google Fonts) and the heading's fade-in animation. Both
+are part of the approved design and were not changed. Option for the
+owner: self-host a subset of the Tamil font or remove the fade-in on the
+first screen (design decision).
+
+Not slow / no change needed:
+  - Live server response (Hostinger LiteSpeed): 170-250 ms, compression
+    (brotli) and long-term caching of hashed files already active.
+  - Backend: database work per API call is a few milliseconds; every
+    list query uses an index; no repeated query per row. (Local timings
+    of about 130 ms per call come from the Docker-on-Windows file share
+    and do not apply to Hostinger.)
+  - The reader already loads the next page in the background.
+  - The book index PDF loads only when the customer opens it.
+
+
+----------------------------------------------------------------------
+2. FILES CHANGED IN THE SOURCE CODE
+----------------------------------------------------------------------
+
+  index.html                        removed CDN icon kit, added font
+                                    preconnect, dropped Poppins 300
+  src/main.jsx                      loads the icon subset
+  src/styles/icons.css (new)        18-icon subset rules (MIT/OFL licence
+                                    header kept)
+  src/assets/fonts/*.woff2 (new)    2 subset fonts, 3.2 KB total
+  src/styles/site.css               removed the dead Unsplash URL
+  src/App.jsx                       admin + reader loaded on demand
+  src/components/home/Founder.jsx   photo size + lazy loading
+  src/routes.test.jsx               tests wait for on-demand pages
+  public/assets/founder.jpeg        resized
+  public/assets/WhatsApp Image ...  deleted (duplicate)
+  backend/scripts/prerender_book.php (new) reader page preparation
+
+Icons: adding a NEW icon to the site later needs its name added to the
+subset (src/styles/icons.css and the two subset fonts regenerated from
+Font Awesome Free 6.4.0); otherwise it shows as an empty box.
+
+
+----------------------------------------------------------------------
+3. DATABASE
+----------------------------------------------------------------------
+
+- New: single-file schema (database/01-schema.sql) + initial settings
+  (02-initial-data.sql) for a new install; verified identical to
+  migrations 001-008 on MySQL 8.0 and MariaDB 10.11.
+- No table, column or data was changed or deleted.
+- Findings for the owner: DATABASE-SETUP.txt section 7 (one unused table,
+  referral_mappings, recommended for removal later with approval).
+
+
+----------------------------------------------------------------------
+4. CLEANUP
+----------------------------------------------------------------------
+
+Removed from the code: one duplicate image, one dead external image
+reference, the unused icon kit (see section 1).
+
+Left out of the deployment package (kept in the source repository or
+the owner's backup folders, NOT deleted):
+  - React source code, tests, node_modules, Docker/nginx files (VPS only)
+  - backend/tests, backend/scripts/make_expired_token.php (test helper)
+  - public/_headers and public/_redirects (Netlify/Cloudflare only;
+    Hostinger uses .htaccess)
+  - the development database (28 book rows of which only books 1 and 2
+    are real; the rest and all orders/customers are test data) and the
+    development upload folders
+  - all older packages and zip files
+  - 11 Markdown deployment documents, replaced for the deployment team
+    by these 9 text files (the Markdown files remain in the repository
+    as project history)
+
+Old packages and backups found on the owner's computer are listed in the
+cleanup report delivered with this package; none was deleted.
+
+
+----------------------------------------------------------------------
+5. TEST RESULTS (local computer, 1 December 2026)
+----------------------------------------------------------------------
+
+[CONFIRMED - LOCAL]
+  Backend, MySQL 8.0.46: 16 PHP suites all passed; HTTP suites
+    http 23/23, book 52/52, order 289/289.
+  Backend, MariaDB 10.11.20: the same 16 PHP suites all passed; HTTP
+    suites http 23/23, book 52/52, order 289/289.
+  Frontend: 192/192 tests passed.
+  Production build: passed (VITE_API_URL=https://victorytodayeducation.com).
+  Browser, desktop 1280 px and mobile 390 px, on the new build against
+  the local server: registration, logout/login, books list with covers,
+  book page, checkout (Pay disabled until the no-refund box is ticked),
+  digital payment with a SIMULATED Razorpay window and real server-side
+  verification, unique access code, redeem, My Books, secure reader with
+  watermark, hard-copy order with address and tracking, order tracking,
+  account order list, contact form error handling without SMTP, admin
+  login and all 8 admin pages, reader refused without login (401), no
+  sideways scrolling, no unexpected browser console errors. All passed.
+  Every icon verified identical to the previous build.
+
+[NOT TESTED - needs credentials or the hosted server]
+  - Real Razorpay (test mode, then live): no rzp_test_ keys available.
+  - Real e-mail delivery of the contact form: no SMTP password.
+  - Anything on Hostinger itself (symbolic link, .htaccess behaviour,
+    PHP settings, poppler-utils availability, cron).
+
+
+----------------------------------------------------------------------
+6. OPEN ITEMS / BLOCKERS
+----------------------------------------------------------------------
+
+[OWNER] The website shows the e-mail address info@victorytoday.edu (footer,
+        contact section, contact-form error text). The domain
+        victorytoday.edu does not exist (checked 1 Dec 2026), so e-mails to
+        it are lost. The working mailbox is info@victorytodayeducation.com.
+        Not changed in this package (content change needs the owner's
+        approval); a one-line fix is ready.
+[OWNER] Razorpay TEST keys, then LIVE keys after testing.
+[OWNER] SMTP password for info@victorytodayeducation.com.
+[OWNER] GST rate / inclusive or exclusive; hard-copy shipping charge and
+        courier (placeholders: 0 percent, Rs 0).
+[OWNER] Approve the book titles/descriptions (book-assets/BOOK-DETAILS.txt).
+[OWNER] Policy pages (/terms, /privacy, /refund-policy, /digital-access)
+        still show "Draft for business review".
+[OWNER] Founder title "Dr." pending verification.
+[VERIFY] Hosting plan: SSH, cron, symbolic links, PHP 8.2+, and
+        poppler-utils (pdfinfo/pdftoppm) for the reader. Without
+        poppler-utils the reader needs a VPS.
+[APPROVAL] Removing the unused table referral_mappings.

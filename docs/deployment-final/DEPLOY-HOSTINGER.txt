@@ -1,0 +1,249 @@
+======================================================================
+VICTORY TODAY EDUCATION - HOSTINGER DEPLOYMENT
+DEPLOY-HOSTINGER.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+======================================================================
+
+Follow the steps in order. Do not skip a step. Stop and report if a step
+fails. Tags: [CONFIRMED] checked, [VERIFY] check on the server,
+[OWNER] value from the site owner.
+
+Do not change any application file. Only upload, move and configure.
+
+
+======================================================================
+STEP 0. BEFORE YOU START
+======================================================================
+
+0.1 Read README.txt section 4 (hosting requirements).
+0.2 Have ready (from the owner, privately - never by email or chat):
+      - hPanel login and SSH access
+      - Razorpay TEST key id, key secret (from the Razorpay dashboard)
+      - password of the mailbox info@victorytodayeducation.com
+0.3 Current live state [CONFIRMED 1 Dec 2026]:
+      - public_html contains: assets/, vtee-backend/, .htaccess, index.html
+      - vtee-backend/ is INSIDE public_html. This is a SECURITY RISK:
+        https://victorytodayeducation.com/vtee-backend/config/env.php
+        answers HTTP 200. Step 2 fixes it.
+      - https://victorytodayeducation.com/api/health answers 404: the API
+        is not connected yet. Books, login, checkout and the contact form
+        do not work until this guide is completed.
+0.4 Take a backup in hPanel (Files > Backups) before changing anything.
+    If a database already exists, export it in phpMyAdmin first.
+
+
+======================================================================
+STEP 1. TARGET FOLDER STRUCTURE
+======================================================================
+
+[CONFIRMED layout; VERIFY the home path shown in File Manager]
+
+/home/<hostinger-user>/domains/victorytodayeducation.com/
+|
+|-- public_html/                     WEB ROOT - website files only
+|   |-- .htaccess                    from package public_html/
+|   |-- index.html                   from package public_html/
+|   |-- assets/                      from package public_html/assets/
+|   `-- api  ->  ../vtee-backend/public       SYMBOLIC LINK (step 5)
+|
+`-- vtee-backend/                    OUTSIDE the web root
+    |-- .env                         created ON THE SERVER (step 7)
+    |-- .env.template
+    |-- config/   src/   scripts/
+    |-- public/   (index.php, .htaccess, uploads/books/)
+    `-- storage/books/
+
+Nothing else belongs in public_html. The database/, documentation/ and
+book-assets/ folders of the package are NOT uploaded to the server
+(they are used from your computer in steps 6 and 12).
+
+
+======================================================================
+STEP 2. MOVE THE OLD BACKEND OUT OF public_html (security)
+======================================================================
+
+2.1 SSH:
+      cd ~/domains/victorytodayeducation.com
+      mv public_html/vtee-backend ./vtee-backend-old
+    (File Manager: move public_html/vtee-backend one level up and rename
+    it vtee-backend-old.)
+2.2 Check: https://victorytodayeducation.com/vtee-backend/config/env.php
+    must now answer 404.
+2.3 If vtee-backend-old contains a .env file with real values, keep it
+    aside; you may copy values from it in step 7. Delete
+    vtee-backend-old only after the new site works.
+
+
+======================================================================
+STEP 3. UPLOAD THE BACKEND
+======================================================================
+
+3.1 Upload the package folder vtee-backend/ to
+      ~/domains/victorytodayeducation.com/vtee-backend/
+    (next to public_html, NOT inside it).
+3.2 Turn on "Show hidden files" in File Manager and check these hidden
+    files arrived:
+      vtee-backend/.env.template
+      vtee-backend/public/.htaccess
+3.3 Make sure these folders exist (create them if missing):
+      vtee-backend/public/uploads/books
+      vtee-backend/storage/books
+3.4 Re-deploying later over an existing backend: REPLACE config/, src/,
+    scripts/, public/index.php, public/.htaccess, .env.template.
+    NEVER overwrite or delete: .env, public/uploads/, storage/.
+
+
+======================================================================
+STEP 4. UPLOAD THE WEBSITE FILES
+======================================================================
+
+4.1 In public_html, DELETE the old assets/ folder completely (its files
+    belong to the old build).
+4.2 Upload from the package public_html/ folder:
+      assets/      (whole folder)
+      index.html   (replace)
+      .htaccess    (replace - hidden file)
+4.3 public_html must now contain only: .htaccess, index.html, assets/
+    (plus the api link from step 5).
+4.4 Do not upload anything else into public_html: no zip files, no PDFs,
+    no .env, no source code.
+
+
+======================================================================
+STEP 5. CONNECT THE API (symbolic link, one time, needs SSH)
+======================================================================
+
+5.1 SSH:
+      cd ~/domains/victorytodayeducation.com/public_html
+      ln -s ../vtee-backend/public api
+5.2 Check the link: ls -la  should show  api -> ../vtee-backend/public
+5.3 Do NOT copy the folder instead of linking it (the API code expects
+    its config/ and src/ folders one level above public/).
+5.4 [VERIFY] If the host refuses symbolic links, use the alternative in
+    TROUBLESHOOTING.txt problem 3 (API subdomain).
+5.5 https://victorytodayeducation.com/api/health will answer an error
+    until the database (step 6) and .env (step 7) are done.
+
+
+======================================================================
+STEP 6. DATABASE
+======================================================================
+
+Follow DATABASE-SETUP.txt. Summary for a NEW database:
+6.1 hPanel > Databases > MySQL Databases: create database + user.
+6.2 phpMyAdmin > select the database > Import:
+      1. database/01-schema.sql
+      2. database/02-initial-data.sql
+
+
+======================================================================
+STEP 7. SERVER SETTINGS (.env)
+======================================================================
+
+Follow ENV-CONFIGURATION.txt. Summary:
+7.1 Copy vtee-backend/.env.template to vtee-backend/.env (on the server).
+7.2 Fill every blank value.
+7.3 Permission 600:  chmod 600 ~/domains/victorytodayeducation.com/vtee-backend/.env
+
+
+======================================================================
+STEP 8. PHP SETTINGS (hPanel > Advanced > PHP Configuration)
+======================================================================
+
+8.1 PHP version 8.2 or newer (8.4 tested) [CONFIRMED].
+8.2 Extensions on: pdo_mysql, curl, openssl, fileinfo, mbstring.
+8.3 upload_max_filesize = 50M or more; post_max_size = 55M or more.
+8.4 display_errors = Off.
+8.5 [VERIFY] proc_open and stream_socket_client are not in
+    disable_functions.
+
+
+======================================================================
+STEP 9. CHECK THE CONFIGURATION (SSH)
+======================================================================
+
+9.1   cd ~/domains/victorytodayeducation.com/vtee-backend
+      php scripts/check_config.php
+9.2 Each line prints PASS, WARN, FAIL or INFO (secrets are never printed).
+    - There must be NO "FAIL" line.
+    - Accepted WARN while testing: "RAZORPAY_KEY_ID is a live key ...
+      currently rzp_test_", and "prlimit available".
+9.3 If "pdfinfo installed" or "pdftoppm installed" FAILS: the online
+    reader cannot work on this plan (README.txt section 4). Report to the
+    owner. Everything else can still go live.
+9.4 Fix every FAIL (TROUBLESHOOTING.txt) and run it again.
+9.5 Now https://victorytodayeducation.com/api/health must return
+      {"status":"ok"}
+
+
+======================================================================
+STEP 10. ADMIN USER AND CRON JOB
+======================================================================
+
+10.1 Admin user (type ONE SPACE before "php" so the password is not kept
+     in shell history):
+        cd ~/domains/victorytodayeducation.com/vtee-backend
+         php scripts/seed_admin.php <username> <password-16-or-more-chars>
+     Expected: Admin '<username>' created.
+     Admin panel: https://victorytodayeducation.com/admin
+     Give the login to the owner in person or by password manager.
+
+10.2 Cron job: hPanel > Advanced > Cron Jobs, every 15 minutes:
+       php /home/<hostinger-user>/domains/victorytodayeducation.com/vtee-backend/scripts/reconcile_orders.php >> /home/<hostinger-user>/vtee-reconcile.log 2>&1
+     [VERIFY] Replace <hostinger-user>. If hPanel needs the full PHP path,
+     use the one hPanel shows (for example /usr/bin/php).
+     It completes paid orders whose confirmation was missed, expires
+     abandoned orders, finishes refunds whose webhook was lost and cleans
+     old rate-limit rows. Exit codes: 0 ok, 2 some errors, 3 a refund
+     needs admin attention, 1 fatal. Check the log after the first runs.
+
+
+======================================================================
+STEP 11. RAZORPAY (TEST MODE FIRST)
+======================================================================
+
+Follow RAZORPAY-SETUP.txt (webhook URL, events, test payments).
+
+
+======================================================================
+STEP 12. ADD THE TWO BOOKS
+======================================================================
+
+Follow BOOK-UPLOAD.txt (admin panel upload, then prerender_book.php).
+
+
+======================================================================
+STEP 13. TEST
+======================================================================
+
+Work through TESTING-CHECKLIST.txt and send the filled checklist to the
+owner.
+
+
+======================================================================
+STEP 14. GO LIVE (only with the owner's written approval)
+======================================================================
+
+14.1 Razorpay dashboard: switch to LIVE mode, create the live webhook
+     (same URL and events, NEW live webhook secret).
+14.2 In vtee-backend/.env replace the three RAZORPAY_ values with the
+     live key id (rzp_live_...), live key secret and live webhook secret.
+14.3 php scripts/check_config.php : no FAIL and no "currently rzp_test_".
+14.4 One small real purchase, then refund it as an admin exception refund.
+14.5 After a few days of working HTTPS, the owner may enable the HSTS line
+     in public_html/.htaccess (it is present but commented out).
+
+
+======================================================================
+SUMMARY - WHAT TO UPLOAD, REPLACE, MOVE, PRESERVE
+======================================================================
+
+MOVE       public_html/vtee-backend  ->  outside public_html (step 2)
+UPLOAD     vtee-backend/  next to public_html (step 3)
+REPLACE    public_html/index.html, public_html/.htaccess,
+           public_html/assets/ (delete old folder first) (step 4)
+CREATE     public_html/api symbolic link (step 5)
+CREATE     vtee-backend/.env on the server (step 7)
+PRESERVE   vtee-backend/.env, vtee-backend/public/uploads/,
+           vtee-backend/storage/, the database
+NEVER      upload database/, documentation/, book-assets/ folders, zip
+           files or any .env from a computer into public_html

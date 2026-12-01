@@ -1,0 +1,131 @@
+======================================================================
+VICTORY TODAY EDUCATION - TROUBLESHOOTING
+TROUBLESHOOTING.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.0)
+======================================================================
+
+First step for ANY backend problem:
+  cd ~/domains/victorytodayeducation.com/vtee-backend
+  php scripts/check_config.php
+It names the failing item without printing secrets.
+
+
+1. Old design / old header still showing after upload
+   Cause: browser or Hostinger cache, or old assets/ left behind.
+   Fix: in public_html the assets/ folder must contain only the new
+   files; index.html must be the new one. Press Ctrl+F5. In hPanel clear
+   the LiteSpeed / CDN cache if enabled.
+
+2. /books, /admin or /track show "404 Not Found" after refresh
+   Cause: public_html/.htaccess missing (hidden file not uploaded) or
+   mod_rewrite disabled.
+   Fix: enable "Show hidden files", upload .htaccess again. It must be in
+   public_html itself.
+
+3. /api/health shows the website or a 404 page instead of JSON
+   Cause: the api symbolic link is missing or the host does not follow
+   symbolic links.
+   Fix: ls -la ~/domains/victorytodayeducation.com/public_html must show
+   "api -> ../vtee-backend/public". Create it (DEPLOY step 5).
+   If the host refuses symbolic links - ALTERNATIVE (API subdomain):
+     a. hPanel > Domains > Subdomains: create api.victorytodayeducation.com
+        with its document root set to
+        domains/victorytodayeducation.com/vtee-backend/public
+        [VERIFY hPanel allows a custom document root]
+     b. Enable SSL for the subdomain.
+     c. Rebuild the website on a computer with
+        VITE_API_URL=https://api.victorytodayeducation.com
+        and upload the new public_html files.
+     d. FRONTEND_ORIGIN stays https://victorytodayeducation.com.
+     e. Razorpay webhook URL becomes
+        https://api.victorytodayeducation.com/api/webhooks/razorpay
+
+4. check_config.php shows FAIL
+   - "database reachable": wrong DB_HOST/DB_NAME/DB_USER/DB_PASS, or the
+     user has no privileges on the database (hPanel).
+   - "migration 00X applied": database not imported. DATABASE-SETUP.txt.
+   - "JWT_SECRET / CODE_SECRET >= 32 chars": generate as in
+     ENV-CONFIGURATION.txt section 3.
+   - "DB_PASS ... >= 12 chars": choose a longer database password.
+   - "payment gateway config": RAZORPAY_KEY_ID must start with rzp_test_
+     or rzp_live_; key secret 20+ chars; webhook secret 32+ chars.
+   - "FRONTEND_ORIGIN": must be exactly https://victorytodayeducation.com
+   - "storage/books ... writable" or "public/uploads ... writable":
+     chmod 755 on those folders (owned by the same Hostinger user).
+   - "pdfinfo installed" / "pdftoppm installed": see problem 11.
+
+5. Every page that uses the API shows "Request failed" / "Failed to fetch"
+   Cause: FRONTEND_ORIGIN does not match the address in the browser
+   (CORS), often www vs non-www.
+   Fix: open the site WITHOUT www; redirect www to the bare domain in
+   hPanel; FRONTEND_ORIGIN=https://victorytodayeducation.com
+
+6. Admin login or customer login fails right after logging in
+   (401 on every request)
+   Cause: the Authorization header is dropped by the server.
+   Fix: vtee-backend/public/.htaccess must be present (it passes the
+   header to PHP). Upload it again (hidden file).
+
+7. Book cover images do not show
+   Fix: check the cover address shown in Admin > Books opens. The
+   /uploads/... rule in public_html/.htaccess must be present and the api
+   link must exist (problem 3).
+
+8. Payment succeeded in Razorpay but the order stays "pending"
+   - Razorpay dashboard > Webhooks > delivery log:
+       400 = wrong RAZORPAY_WEBHOOK_SECRET (must match exactly)
+       404 / no deliveries = wrong webhook URL
+   - The cron job finishes such orders within 15 minutes; check
+     vtee-reconcile.log.
+   - Run once by hand: php scripts/reconcile_orders.php
+
+9. Razorpay window does not open
+   - Browser console error about checkout.razorpay.com: an ad-blocker or
+     network block; try another browser.
+   - Server error "payment gateway": RAZORPAY_KEY_ID/SECRET wrong
+     (check_config.php).
+
+10. Refund stays "processing"
+   The refund.processed webhook finishes it; the cron job also checks
+   every 15 minutes. If Razorpay reports the refund failed, the admin can
+   press approve again.
+
+11. Reader shows "This page could not be loaded" / check_config says
+    pdfinfo or pdftoppm missing
+   Cause: the hosting plan does not have poppler-utils, or proc_open is
+   disabled.
+   Fix: ask Hostinger whether poppler-utils can be installed and
+   proc_open enabled; on shared plans this is usually NOT possible. The
+   solution is a Hostinger VPS (the project contains a ready Docker setup
+   for it in the source repository: backend/Dockerfile,
+   backend/nginx/default.conf). All other features work without it.
+
+12. Reader is slow (several seconds per page)
+   Cause: pages not prepared yet.
+   Fix: php scripts/prerender_book.php <book-id>   (BOOK-UPLOAD.txt 3.7)
+
+13. "You are turning pages too fast"
+   Normal protection: 240 page loads per customer per time window. Wait
+   one minute.
+
+14. Contact form shows an error / e-mail does not arrive
+   - check_config.php: SMTP_* lines.
+   - hPanel > Emails > Configuration: confirm host, port and SSL/TLS;
+     465 -> SMTP_SECURE=ssl, 587 -> SMTP_SECURE=tls.
+   - SMTP_PASS must be the mailbox password of info@.
+   - Check the spam folder.
+   - Too many messages from one visitor: 5 per hour per visitor (429).
+
+15. Upload of a book PDF fails
+   - File larger than 50 MB is refused by the app.
+   - PHP upload_max_filesize / post_max_size too small (DEPLOY step 8).
+   - storage/books not writable (problem 4).
+
+16. Customer says the access code does not work
+   Admin > Orders > order: check the code status (active, redeemed,
+   revoked). A code can be redeemed only once. Admin can reissue a code
+   from the order page.
+
+17. Site was working, now everything shows errors after a server change
+   - PHP version changed below 8.2 (hPanel PHP Configuration).
+   - .env lost or permissions changed (it must be readable by the PHP
+     user: chmod 600, same owner).
