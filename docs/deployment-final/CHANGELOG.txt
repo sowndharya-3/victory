@@ -158,6 +158,23 @@ cleanup report delivered with this package; none was deleted.
   sideways scrolling, no unexpected browser console errors. All passed.
   Every icon verified identical to the previous build.
 
+  Hosting simulation of THIS package (PHP 8.2 + Apache with .htaccess,
+  the public_html/api symbolic link, fresh MariaDB 10.11 loaded from
+  database/01-schema.sql + 02-initial-data.sql, APP_ENV=production):
+    - 26 HTTP checks passed: home and 8 deep links, API health, empty
+      book list, .env / backend source / private PDF all blocked, reader
+      needs login (401), security and cache headers, CORS, customer
+      register + login, contact form refuses to fake success without SMTP.
+      (/api/.htaccess -> 403 and /vtee-backend/... -> website home page:
+      both safe, nothing exposed.)
+    - 12/12 admin checks: admin login, create book, upload cover, index
+      and the 7.1 MB private PDF, publish, cover served at /uploads/...,
+      private PDF stored outside the web root and not downloadable.
+    - check_config.php detected all 8 migrations from the single-file
+      schema; on this image (no poppler-utils, like most shared hosting)
+      it reported pdfinfo/pdftoppm FAIL and prerender_book.php reported
+      the problem with exit code 2, as documented.
+
 [NOT TESTED - needs credentials or the hosted server]
   - Real Razorpay (test mode, then live): no rzp_test_ keys available.
   - Real e-mail delivery of the contact form: no SMTP password.
