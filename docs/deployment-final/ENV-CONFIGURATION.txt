@@ -1,0 +1,124 @@
+======================================================================
+VICTORY TODAY EDUCATION - SERVER SETTINGS (.env)
+ENV-CONFIGURATION.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+======================================================================
+
+This document contains NO real passwords or keys. Real values are typed
+only into the server file vtee-backend/.env.
+
+
+----------------------------------------------------------------------
+1. CREATE THE FILE
+----------------------------------------------------------------------
+
+1.1 On the server (SSH or File Manager):
+      cd ~/domains/victorytodayeducation.com/vtee-backend
+      cp .env.template .env
+1.2 Edit .env and fill every value in section 2.
+1.3 chmod 600 .env
+1.4 Rules: one setting per line, NAME=value, no spaces around "=", no
+    quotes. Lines starting with # are comments.
+1.5 Never download, email, screenshot, paste in chat or commit .env.
+
+
+----------------------------------------------------------------------
+2. ALL SETTINGS
+----------------------------------------------------------------------
+
+Pre-filled in .env.template = already correct for the live site.
+
+DATABASE
+  DB_HOST            localhost                          pre-filled
+                     [VERIFY] hPanel shows the host; normally localhost
+  DB_PORT            3306                               pre-filled
+  DB_NAME            database name from hPanel          [OWNER/TEAM]
+  DB_USER            database user from hPanel          [OWNER/TEAM]
+  DB_PASS            database password, 12+ characters  [OWNER/TEAM]
+
+SECURITY SECRETS (generate on the server, see section 3)
+  JWT_SECRET         64 random hex characters           generate
+                     signs customer and admin logins
+  CODE_SECRET        64 random hex characters           generate
+                     protects book access codes; must differ from
+                     JWT_SECRET. NEVER change it after go-live (existing
+                     unredeemed codes would stop working).
+
+WEBSITE
+  FRONTEND_ORIGIN    https://victorytodayeducation.com  pre-filled
+                     Must equal the address in the browser exactly:
+                     https, no www, no trailing slash. If the site is
+                     opened on another address every API call fails.
+  APP_ENV            production                         pre-filled
+                     Never change on the live server.
+  TRUSTED_PROXIES    (empty)                            pre-filled
+                     Leave empty on Hostinger.
+
+RAZORPAY (see RAZORPAY-SETUP.txt)
+  RAZORPAY_GATEWAY         live                         pre-filled
+                           "live" means the real Razorpay service; it
+                           works with TEST keys and with LIVE keys.
+                           Never set "fake" on a server.
+  RAZORPAY_KEY_ID          rzp_test_...  first          [OWNER]
+  RAZORPAY_KEY_SECRET      matching secret, 20+ chars   [OWNER]
+  RAZORPAY_WEBHOOK_SECRET  32+ characters; the SAME     generate/[OWNER]
+                           value is entered in the Razorpay webhook
+
+CONTACT FORM E-MAIL
+  CONTACT_TO_EMAIL   info@victorytodayeducation.com     pre-filled
+                     enquiries are sent here (not stored in the database)
+  MAIL_FROM          info@victorytodayeducation.com     pre-filled
+  SMTP_HOST          smtp.hostinger.com                 [VERIFY]
+  SMTP_PORT          465                                [VERIFY]
+  SMTP_SECURE        ssl                                [VERIFY]
+                     ssl = port 465;  tls = port 587 (STARTTLS)
+  SMTP_USER          info@victorytodayeducation.com     pre-filled
+  SMTP_PASS          mailbox password of info@          [OWNER]
+  Check host/port/security in hPanel > Emails > Configuration.
+
+
+----------------------------------------------------------------------
+3. GENERATE THE SECRETS (on the server)
+----------------------------------------------------------------------
+
+Run this command 3 times and use a DIFFERENT result for JWT_SECRET,
+CODE_SECRET and RAZORPAY_WEBHOOK_SECRET:
+
+  php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+
+Copy RAZORPAY_WEBHOOK_SECRET into the Razorpay webhook form as well.
+
+
+----------------------------------------------------------------------
+4. CHECK
+----------------------------------------------------------------------
+
+  cd ~/domains/victorytodayeducation.com/vtee-backend
+  php scripts/check_config.php
+
+No FAIL lines allowed. The check never prints secret values. Typical
+FAIL causes and fixes: TROUBLESHOOTING.txt problem 4.
+
+
+----------------------------------------------------------------------
+5. FRONTEND BUILD SETTING (only when the website is rebuilt)
+----------------------------------------------------------------------
+
+The website files in public_html/ were built with:
+  VITE_API_URL=https://victorytodayeducation.com
+This value is inside the built JavaScript. It is NOT read from the server.
+Rebuild only if the site address changes:
+  npm ci
+  VITE_API_URL=https://victorytodayeducation.com npm run build
+  (Windows cmd: set VITE_API_URL=https://victorytodayeducation.com
+   then npm run build)
+Then upload the contents of dist/ as in DEPLOY-HOSTINGER.txt step 4.
+No trailing slash and no /api in VITE_API_URL. The build stops with an
+error if VITE_API_URL is missing or points to localhost.
+
+
+----------------------------------------------------------------------
+6. CHANGING A SETTING LATER
+----------------------------------------------------------------------
+
+Edit .env and save. No restart is needed (it is read on every request).
+Run php scripts/check_config.php after every change.

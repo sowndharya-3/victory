@@ -93,7 +93,7 @@ function Contact() {
       } else if (err.status === 429) {
         setErrorText(`Too many attempts. Please wait ${err.retryAfter ? `${err.retryAfter} seconds ` : 'a while '}and try again.`)
       } else {
-        setErrorText('Could not send your enquiry. Please try again or email us directly at info@victorytoday.edu.')
+        setErrorText('Could not send your enquiry. Please try again or email us directly at info@victorytodayeducation.com.')
       }
     }
   }
@@ -258,7 +258,7 @@ function Contact() {
               <div>
                 <h4>Email Addresses</h4>
                 <p>
-                  info@victorytoday.edu
+                  info@victorytodayeducation.com
                   <br />
                   tnoucuiic@gmail.com
                 </p>

@@ -1,0 +1,205 @@
+======================================================================
+VICTORY TODAY EDUCATION - DATABASE SETUP
+DATABASE-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+======================================================================
+
+
+----------------------------------------------------------------------
+0. WHICH FILES TO RUN - READ FIRST
+----------------------------------------------------------------------
+
+Use EXACTLY ONE of the two ways below. Never run both on the same
+database.
+
+  A. NEW, EMPTY database (the normal case for the live site):
+       run 01-schema.sql, then 02-initial-data.sql.     -> section 3
+       Do NOT run anything in migrations/.
+
+  B. EXISTING database that already holds data (upgrade):
+       run ONLY the migrations that are not yet applied, in number
+       order.                                           -> section 4
+       Do NOT run 01-schema.sql or 02-initial-data.sql (they would fail
+       on existing tables or duplicate the settings rows).
+
+  Not sure which? In phpMyAdmin, an empty database (no tables) = case A.
+  Tables present = case B; php scripts/check_config.php then shows each
+  "migration 00X ... applied" line as PASS (applied) or FAIL (missing).
+
+Both ways produce the same final structure (verified). Nothing in this
+package deletes tables, columns or data.
+
+
+----------------------------------------------------------------------
+1. COMPATIBILITY [CONFIRMED 1 Dec 2026]
+----------------------------------------------------------------------
+
+Tested by loading the schema AND running the full backend test suites
+(16 PHP suites + 3 HTTP suites, 364 HTTP checks) on:
+  - MySQL 8.0.46      : all passed
+  - MariaDB 10.11.20  : all passed  (Hostinger shared hosting usually
+                        runs MariaDB; hPanel/phpMyAdmin shows which)
+
+Requirements:
+  - Database character set utf8mb4 (hPanel default is fine).
+  - No collation is forced; tables use the database default. Two key
+    columns (referral_partners.gmail_key, referral_applications.
+    open_gmail) use utf8mb4_bin on purpose (exact e-mail uniqueness).
+  - Uses generated (STORED) columns, JSON columns, foreign keys, CHECK
+    constraints - all supported by MySQL 8.0 and MariaDB 10.11.
+  - No triggers, stored procedures, views or DEFINER clauses (works with
+    a normal hPanel database user; no SUPER privilege needed).
+
+
+----------------------------------------------------------------------
+2. FILES
+----------------------------------------------------------------------
+
+database/01-schema.sql          Complete structure, 18 tables. For a NEW,
+                                EMPTY database only.
+database/02-initial-data.sql    7 essential settings rows (below).
+database/migrations/            The same structure as 8 ordered steps,
+  001_init.sql ... 008_partner_email_unique.sql
+  ROLLBACK.md                   tested undo SQL for each step
+  premigration_checks.sql       read-only checks before upgrading an
+                                existing database
+
+01-schema.sql was generated from migrations 001-008 and verified
+identical to them (247 columns, indexes, foreign keys and settings
+compared) on both MySQL 8 and MariaDB 10.11 [CONFIRMED].
+
+
+----------------------------------------------------------------------
+3. NEW INSTALLATION (empty database) - use this for the live site
+----------------------------------------------------------------------
+
+3.1 hPanel > Databases > MySQL Databases:
+    - create a database and a user, give the user ALL privileges on it
+    - user password: 12 characters or more (the config check rejects
+      shorter ones)
+    - write down database name, user, password (needed in .env)
+3.2 phpMyAdmin > select the new database > Import:
+    1. database/01-schema.sql       -> "18 tables" in the left panel
+    2. database/02-initial-data.sql -> settings table has 7 rows
+3.3 Do NOT also run the migrations on this database (01-schema.sql
+    already contains them).
+3.4 The database starts empty: no customers, orders or test data. The
+    admin user is created with scripts/seed_admin.php (DEPLOY step 10).
+3.5 Check after .env is filled:  php scripts/check_config.php  must show
+    "database reachable" and "migration 001 ... 008 applied" as PASS.
+
+
+----------------------------------------------------------------------
+4. EXISTING DATABASE (only if a database with data already exists)
+----------------------------------------------------------------------
+
+4.1 Export a full backup in phpMyAdmin first.
+4.2 Run migrations/premigration_checks.sql (read-only) and review it.
+4.3 php scripts/check_config.php shows which migrations are already
+    applied. Run ONLY the missing ones, in number order.
+4.4 Undo instructions: migrations/ROLLBACK.md.
+
+
+----------------------------------------------------------------------
+5. INITIAL CONFIGURATION DATA (02-initial-data.sql)
+----------------------------------------------------------------------
+
+  key                        value       meaning
+  -------------------------  ----------  -----------------------------
+  commission_rate_digital    25          referral commission, Rs/order
+  commission_rate_hardcopy   25          referral commission, Rs/order
+  gst_mode                   inclusive   placeholder [OWNER to confirm]
+  gst_percent_digital        0           placeholder [OWNER to confirm]
+  gst_percent_hardcopy       0           placeholder [OWNER to confirm]
+  shipping_charge_digital    0           digital books have no shipping
+  shipping_charge_hardcopy   0           placeholder [OWNER to confirm]
+
+All of them can be changed later in Admin > Settings (no SQL needed).
+
+
+----------------------------------------------------------------------
+6. TABLES AND RELATIONSHIPS
+----------------------------------------------------------------------
+
+Customers and admins
+  users                  customer accounts (email unique)
+  admins                 admin panel logins (username unique)
+
+Books
+  books                  title, description, prices, cover, published,
+                         archived, page_count (reader cache)
+  book_preview_pages     public preview images per book
+                           book_id -> books.id
+
+Orders and payments
+  orders                 one row per purchase (digital or hard copy),
+                         price breakdown, status, tracking code
+                           user_id -> users.id
+                           book_id -> books.id
+                           referral_partner_id -> referral_partners.id
+  hardcopy_addresses     delivery address of a hard-copy order
+                           order_id -> orders.id (one per order)
+  payments               Razorpay order/payment ids per order
+                           order_id -> orders.id
+  payment_events         Razorpay webhook event ids already processed
+                         (prevents double processing)
+  refunds                admin-approved exception refunds
+                           order_id -> orders.id
+                           payment_id -> payments.id
+
+Book access
+  access_codes           unique access code per digital order (stored
+                         hashed; plaintext encrypted until redeemed)
+                           order_id -> orders.id
+                           user_id -> users.id
+                           book_id -> books.id
+  book_access            which customer may read which book
+                           user_id -> users.id
+                           book_id -> books.id
+                           order_id -> orders.id
+
+Referral partners
+  referral_applications  partner sign-up requests
+  referral_partners      approved partners and their referral codes
+                           application_id -> referral_applications.id
+  commissions            Rs 25 per referred paid order
+                           order_id -> orders.id (one per order)
+                           referral_partner_id -> referral_partners.id
+  referral_mappings      NOT USED (see 7.1)
+                           order_id -> orders.id
+                           referral_partner_id -> referral_partners.id
+
+System
+  settings               key/value configuration (section 5)
+  audit_logs             record of admin actions (price changes,
+                         refunds, code revokes ...)
+  rate_limits            request counters for login, contact form,
+                         reader pages (old rows purged by the cron job)
+
+Relationship summary: 19 foreign keys, all from child to parent tables
+listed above. Deleting a book, user or order that has related rows is
+blocked by the database (books are archived instead, in the admin panel).
+
+
+----------------------------------------------------------------------
+7. DATABASE REVIEW FINDINGS (no change made - owner approval needed)
+----------------------------------------------------------------------
+
+7.1 referral_mappings: unused table. No code reads or writes it (0 rows
+    in development). Orders store the partner directly in
+    orders.referral_partner_id. KEPT by owner decision (1 Dec 2026)
+    for backward compatibility. Do not remove it.
+7.2 commissions.clawback_due: legacy column, always 0 (no automatic
+    commission reversal by owner decision). Still read by two admin
+    screens, so removing it needs a code change. KEPT unchanged by owner
+    decision.
+7.3 Indexes: every list/search query in the code uses an index (orders
+    by user/status/date, refunds by status/date, audit by entity, unique
+    keys on payment ids, codes, tracking codes). No missing or duplicate
+    index found.
+7.4 Repeated queries: no "query inside a loop" on any page the customers
+    or admins load. The loops that exist are bounded writes (retries,
+    batch inserts) or the cron job.
+7.5 Duplicate tables: none. Duplicate records: the live database starts
+    empty; development test data is not included in this package.
+7.6 Migrations: all 8 are still needed for upgrading an existing
+    database; a new database uses 01-schema.sql instead.

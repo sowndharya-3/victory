@@ -1,0 +1,107 @@
+======================================================================
+VICTORY TODAY EDUCATION - RAZORPAY PAYMENT SETUP
+RAZORPAY-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+======================================================================
+
+STATUS [CONFIRMED]: the Razorpay integration is complete in the code and
+passes all automated tests with a simulated gateway. It has NEVER been run
+against the real Razorpay service (no test keys were available). Run the
+TEST-MODE checks in TESTING-CHECKLIST.txt section F before going live.
+
+Business rules (owner decisions):
+  - No customer refund requests and no general refunds. Refunds are
+    "exception refunds" done by an admin only (duplicate payment, money
+    debited but order failed, legal case).
+  - Referral commission (Rs 25) is not reversed automatically on refund.
+
+
+----------------------------------------------------------------------
+1. HOW PAYMENTS WORK (for the team's understanding)
+----------------------------------------------------------------------
+
+1. Customer presses "Pay with Razorpay". The SERVER creates the Razorpay
+   order with the amount it calculated (the browser cannot change it).
+2. Razorpay's checkout window opens (script from checkout.razorpay.com).
+3. After payment, the browser sends the payment id + signature to the
+   server, which checks the signature with RAZORPAY_KEY_SECRET and asks
+   Razorpay for the payment.
+4. Independently, Razorpay calls the webhook. The server checks the
+   webhook signature with RAZORPAY_WEBHOOK_SECRET. Duplicate deliveries
+   are ignored (payment_events table).
+5. If both are missed, the cron job (reconcile_orders.php, every 15 min)
+   asks Razorpay and completes the order.
+6. Digital order: the customer gets a unique access code and redeems it
+   to My Books. Hard copy: the customer gets a tracking code.
+
+
+----------------------------------------------------------------------
+2. TEST MODE SETUP (do this first)
+----------------------------------------------------------------------
+
+2.1 Razorpay Dashboard: switch to TEST MODE.
+2.2 Account & Settings > API Keys > generate a TEST key.
+    The OWNER types these into vtee-backend/.env on the server:
+      RAZORPAY_KEY_ID=rzp_test_...
+      RAZORPAY_KEY_SECRET=...
+2.3 Generate a webhook secret on the server (32+ characters):
+      php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+    Put it in .env as RAZORPAY_WEBHOOK_SECRET=...
+2.4 Dashboard > Webhooks > Add New Webhook:
+      Webhook URL   : https://victorytodayeducation.com/api/webhooks/razorpay
+      Secret        : exactly the RAZORPAY_WEBHOOK_SECRET value
+      Active events : payment.captured
+                      payment.failed
+                      refund.processed
+                      refund.failed
+      (exactly these four; other events are ignored by the server)
+2.5 Payment capture setting: AUTOMATIC capture ON.
+2.6 Check: php scripts/check_config.php  -> no FAIL. One WARN is expected
+    while testing: "RAZORPAY_KEY_ID is a live key ... currently rzp_test_".
+2.7 Run TESTING-CHECKLIST.txt section F with Razorpay TEST cards / UPI /
+    netbanking only (take the current test values from Razorpay's
+    documentation). Never use a real card in test mode.
+
+
+----------------------------------------------------------------------
+3. GO LIVE (only after section F passes AND the owner approves in writing)
+----------------------------------------------------------------------
+
+3.1 Razorpay Dashboard: complete KYC / account activation (owner).
+3.2 Switch to LIVE MODE. Generate LIVE API keys.
+3.3 Create the webhook AGAIN in live mode (test and live webhooks are
+    separate) with the same URL and the same four events, and a NEW
+    secret generated as in 2.3.
+3.4 Owner replaces the three values in vtee-backend/.env:
+      RAZORPAY_KEY_ID=rzp_live_...
+      RAZORPAY_KEY_SECRET=...
+      RAZORPAY_WEBHOOK_SECRET=...   (the new live webhook secret)
+3.5 php scripts/check_config.php -> no FAIL and no "rzp_test_" warning.
+3.6 One small real purchase; check the order is paid and the webhook
+    delivery shows HTTP 200 in the dashboard; then refund it from the
+    admin panel (Orders > order > "Refund this order").
+
+
+----------------------------------------------------------------------
+4. SECURITY RULES
+----------------------------------------------------------------------
+
+- Keys and secrets go ONLY into vtee-backend/.env on the server. Never in
+  e-mail, chat, screenshots, documents or GitHub.
+- Any key that was ever shown in chat or e-mail must be deleted in the
+  Razorpay dashboard and replaced (this happened before - use new keys).
+- Never set RAZORPAY_GATEWAY=fake on a server. With APP_ENV=production the
+  server refuses it anyway [CONFIRMED by tests].
+- If a live key is ever placed in a test setup by mistake, regenerate it
+  in the dashboard at once.
+
+
+----------------------------------------------------------------------
+5. WHERE TO LOOK WHEN SOMETHING IS WRONG
+----------------------------------------------------------------------
+
+- Razorpay Dashboard > Webhooks > the webhook > delivery log: every
+  delivery should be HTTP 200. 400 means wrong secret or a request not
+  from Razorpay.
+- Admin panel > Orders: order status (pending, paid, failed, refunded).
+- Cron log: /home/<hostinger-user>/vtee-reconcile.log
+- See TROUBLESHOOTING.txt problems 8-10.

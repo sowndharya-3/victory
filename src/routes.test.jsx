@@ -28,10 +28,11 @@ afterEach(() => {
   window.history.pushState({}, '', '/')
 })
 
-test.each(deepLinks)('direct load of %s renders its page, not the not-found page', (path, text) => {
+// Admin and reader pages are lazy-loaded chunks, so wait for them rather than asserting synchronously.
+test.each(deepLinks)('direct load of %s renders its page, not the not-found page', async (path, text) => {
   window.history.pushState({}, '', path)
   render(<App />)
-  expect(screen.getAllByText(text).length).toBeGreaterThan(0)
+  expect((await screen.findAllByText(text)).length).toBeGreaterThan(0)
   expect(screen.queryByText(/page not found/i)).not.toBeInTheDocument()
 })
 

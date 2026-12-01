@@ -28,6 +28,10 @@ function Founder() {
                   alt="Dr. T. Sampath Kumar"
                   className="founder-img"
                   id="founderImage"
+                  width="854"
+                  height="640"
+                  loading="lazy"
+                  decoding="async"
                   onError={() => setImageFailed(true)}
                 />
               )}

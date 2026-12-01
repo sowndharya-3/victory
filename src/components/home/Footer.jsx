@@ -17,7 +17,7 @@ function makeCall() {
 }
 
 function sendEmail() {
-  const email = 'info@victorytoday.edu'
+  const email = 'info@victorytodayeducation.com'
   const subject = 'Enquiry - Victory Today Educational Enterprises'
   const body = 'Dear Victory Today Team,\n\nI would like to get more information about your services.\n\nBest regards,'
   window.open(`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank')
@@ -70,7 +70,7 @@ function Footer() {
                   <i className="fas fa-phone"></i> 9840546117 / 7845946117
                 </li>
                 <li className="clickable-contact" onClick={sendEmail}>
-                  <i className="fas fa-envelope"></i> info@victorytoday.edu
+                  <i className="fas fa-envelope"></i> info@victorytodayeducation.com
                 </li>
                 <li>
                   <i className="fab fa-whatsapp"></i> WhatsApp: 9445430215

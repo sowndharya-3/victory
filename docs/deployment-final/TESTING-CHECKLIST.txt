@@ -1,0 +1,153 @@
+======================================================================
+VICTORY TODAY EDUCATION - POST-DEPLOYMENT TESTING CHECKLIST
+TESTING-CHECKLIST.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+======================================================================
+
+Tick each box. Write the date and the tester's name at the end. Stop and
+report any failure (with a screenshot WITHOUT passwords, keys or full
+access codes). Test on a desktop browser AND a mobile phone.
+
+Use throw-away e-mail addresses for test customers. Razorpay must be in
+TEST mode with rzp_test_ keys for sections D to F.
+
+
+A. SERVER AND SECURITY
+----------------------
+[ ] A1  php scripts/check_config.php : no FAIL line
+[ ] A2  https://victorytodayeducation.com/api/health -> {"status":"ok"}
+[ ] A3  https://victorytodayeducation.com/vtee-backend/config/env.php -> shows
+        the website home page (not a blank page, not PHP output)
+[ ] A4  https://victorytodayeducation.com/api/.env -> 404
+        https://victorytodayeducation.com/api/.htaccess -> 403 or 404
+[ ] A5  https://victorytodayeducation.com/api/src/routes.php -> 404
+[ ] A6  http:// (without s) redirects to https://
+[ ] A7  Cron job ran at least once: vtee-reconcile.log exists, no
+        "fatal" line
+
+
+B. WEBSITE (desktop and mobile)
+-------------------------------
+[ ] B1  Home page loads (press Ctrl+F5 once to clear the old cache)
+[ ] B2  Header: logo left, menu right (desktop); on mobile the menu
+        button (three lines) is on the same row as the logo and opens
+        the menu with all 10 links
+[ ] B3  All icons visible (contact section, footer, WhatsApp button,
+        back-to-top arrow) - no empty boxes
+[ ] B4  Open each address directly and press refresh - page loads, no
+        404: /books  /track  /account  /my-books  /admin  /terms
+[ ] B5  No sideways scrolling on the phone on any page
+[ ] B6  Browser console (F12): no red errors (lines starting with
+        "[Report Only]" about Content-Security-Policy are warnings only)
+
+
+C. BOOKS
+--------
+[ ] C1  /books shows both books with covers and prices Rs 99 / Rs 250
+[ ] C2  Book page shows title, description, both prices
+[ ] C3  Private PDF cannot be downloaded (BOOK-UPLOAD.txt section 5)
+
+
+D. CUSTOMER ACCOUNT
+-------------------
+[ ] D1  /account > "Need an account? Register" > create account -> "My
+        Orders" page appears
+[ ] D2  Log Out, then Log In with the same e-mail/password works
+[ ] D3  Wrong password shows an error, not a blank page
+
+
+E. DIGITAL PURCHASE, ACCESS CODE, READER, MY BOOKS (Razorpay TEST mode)
+------------------------------------------------------------------------
+[ ] E1  Checkout: "Pay with Razorpay" stays disabled until the "all
+        purchases are final" box is ticked
+[ ] E2  Real Razorpay window opens; pay with a Razorpay TEST card
+[ ] E3  "Payment received" page shows a unique access code
+[ ] E4  "Redeem to My Books" -> "Added to My Books"
+[ ] E5  My Books lists the book; "Read Book" opens the reader; pages show
+        with the "Licensed to <e-mail>" watermark; next/previous page
+        works; pages open quickly (after prerender_book.php)
+[ ] E6  A second customer cannot open the first customer's reader page
+        (shows "You don't have access"); logged out -> "Log in to read
+        this book"
+[ ] E7  Redeeming the same code again is refused
+[ ] E8  Buying the same digital book again is refused ("You already own
+        this book")
+
+
+F. RAZORPAY TEST-MODE CHECKS (see RAZORPAY-SETUP.txt)
+-----------------------------------------------------
+[ ] F1  Razorpay dashboard > Webhooks > delivery log: payment.captured
+        delivered with HTTP 200
+[ ] F2  "Redeliver" the same event -> response {"status":"duplicate"},
+        no second access code
+[ ] F3  Failed test payment -> order shows failed, no access code; retry
+        with a success method works
+[ ] F4  Close the payment window right after paying -> the order still
+        becomes paid within a minute (webhook)
+[ ] F5  Amount in the Razorpay dashboard = order total in the admin panel
+[ ] F6  Admin exception refund (Orders > order > "Refund this order",
+        reason e.g. "duplicate payment") -> Razorpay shows a full refund;
+        order becomes refunded; the customer's reader shows "Access
+        revoked"; the code shows revoked
+[ ] F7  Referral commission of a refunded order is unchanged (owner rule)
+
+
+G. HARD-COPY ORDER
+------------------
+[ ] G1  Checkout > "Hard Copy" > address form; wrong phone/pincode shows
+        an error next to the field
+[ ] G2  Pay with a TEST card -> "Payment received" with a tracking code
+[ ] G3  /track with that code shows "Order Confirmed"
+[ ] G4  Admin > Orders > order > set Shipped with courier + tracking
+        number -> /track shows them
+[ ] G5  Shipping charge and GST on the breakdown match the owner's
+        settings [OWNER values; currently 0 / 0 percent placeholders]
+
+
+H. REFERRAL PARTNERS
+--------------------
+[ ] H1  "Become a Referral Partner" form submits
+[ ] H2  Admin > Referral Partners > approve -> partner gets a code
+[ ] H3  Buying through the partner link (?ref=CODE) records Rs 25
+        commission in Admin > Commissions
+
+
+I. ADMIN PANEL
+--------------
+[ ] I1  /admin login works; wrong password is refused
+[ ] I2  Each page opens without error: Dashboard, Books, Customers,
+        Referral Partners, Orders, Refunds, Commissions, Settings
+[ ] I3  Customers shows the test customers; Orders shows the test orders
+[ ] I4  Settings: commission, GST and shipping values visible and
+        editable (do not change without the owner)
+
+
+J. CONTACT FORM
+---------------
+[ ] J1  Empty or wrong fields show errors next to the fields
+[ ] J2  Valid enquiry -> success message AND the e-mail arrives at
+        info@victorytodayeducation.com (check spam too); replying goes
+        to the visitor's address
+[ ] J3  If SMTP is wrong, the form shows an error and keeps the typed
+        text (never a false "sent" message)
+
+
+K. SPEED (optional, recommended)
+--------------------------------
+[ ] K1  Chrome DevTools > Lighthouse > Mobile on the home page and /books.
+        Record Performance score: home ____  books ____
+
+
+Tested by: ____________________   Date: ______________
+Result sent to the owner on: ______________
+
+
+======================================================================
+WHAT WAS ALREADY TESTED BEFORE DELIVERY (local computer, 1 Dec 2026)
+======================================================================
+[CONFIRMED - LOCAL] All automated backend tests on MySQL 8 and MariaDB
+10.11, all 192 frontend tests, the production build, and browser runs
+of sections B, C, D, E (simulated Razorpay window), G1-G3, I and J3 at
+desktop (1280 px) and mobile (390 px) widths.
+[NOT YET TESTED] Real Razorpay (sections E2, F), real e-mail delivery
+(J2), and anything on the Hostinger server (A, B on the live address).
+Those can only be done after deployment with real credentials.

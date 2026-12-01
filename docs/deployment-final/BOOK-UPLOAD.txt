@@ -1,0 +1,123 @@
+======================================================================
+VICTORY TODAY EDUCATION - PUBLISHING BOOKS AND PRIVATE PDF STORAGE
+BOOK-UPLOAD.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+======================================================================
+
+
+----------------------------------------------------------------------
+1. WHERE BOOK FILES LIVE ON THE SERVER [CONFIRMED]
+----------------------------------------------------------------------
+
+All book files are uploaded through the ADMIN PANEL. Do not copy book
+files to the server by FTP or File Manager.
+
+  File            Stored in (on the server)                    Public?
+  --------------  -------------------------------------------  -------
+  Cover image     vtee-backend/public/uploads/books/<id>/      yes
+  Index/preview   vtee-backend/public/uploads/books/<id>/      yes
+  Preview images  vtee-backend/public/uploads/books/<id>/      yes
+  FULL BOOK PDF   vtee-backend/storage/books/<id>/book.pdf     NO
+  Reader pages    vtee-backend/storage/books/<id>/pages/       NO
+                  (created automatically from the full PDF)
+
+The full PDF is outside the web root and has no web address. Customers
+only ever receive single page images, and only after buying the book,
+redeeming their access code, and logging in. Every page carries a
+"Licensed to <customer e-mail>" watermark.
+
+NEVER put a full book PDF inside public_html.
+
+
+----------------------------------------------------------------------
+2. FILES IN THE PACKAGE (book-assets/)
+----------------------------------------------------------------------
+
+book-assets/
+|-- BOOK-DETAILS.txt                  titles, categories, prices,
+|                                     descriptions to type in [OWNER to
+|                                     confirm before publishing]
+|-- book-1/   (போக்சோ சட்டம், Law (Tamil), 169 pages)
+|   |-- cover/book1-cover.jpg                    UPLOAD this (720 px wide,
+|   |                                            147 KB, web optimised)
+|   |-- cover/book1-cover-original-high-res.jpg  keep; do not upload
+|   |-- preview/book1-index.pdf                  index / table of contents
+|   `-- private-full-pdf/book1-full.pdf          PRIVATE full book
+`-- book-2/   (POCSO Act: An Easy Complete Guide for All, Law (English),
+    |          176 pages)
+    |-- cover/book2-cover.jpg                    UPLOAD this (720 px,
+    |                                            112 KB)
+    |-- cover/book2-cover-original-high-res.jpg  keep; do not upload
+    |-- preview/book2-index.pdf
+    `-- private-full-pdf/book2-full.pdf          PRIVATE full book
+
+Why web-sized covers: the website shows covers at most 360 px wide. The
+original covers are 1075 x 1521 px (402 KB and 294 KB) and slowed the
+books page; the web copies look the same on screen (2x sharpness) and are
+about 60 percent smaller.
+
+Upload limits [CONFIRMED]: images up to 5 MB, PDFs up to 50 MB.
+
+
+----------------------------------------------------------------------
+3. PUBLISH A BOOK - STEP BY STEP
+----------------------------------------------------------------------
+
+3.1 Log in: https://victorytodayeducation.com/admin  >  Books.
+3.2 Check the list first. Do NOT create a duplicate if the book is
+    already there (use "Show archived" to see archived ones).
+3.3 Add Book: enter Title, Online Price, Hard Copy Price (from
+    BOOK-DETAILS.txt)  >  "Add Book". The book appears as "Unpublished".
+3.4 Press "Edit" on the new row: enter Description and Category from
+    BOOK-DETAILS.txt  >  "Save Changes".
+3.5 In the Files column of that row choose the files:
+      Cover      -> cover/bookN-cover.jpg
+      Index      -> preview/bookN-index.pdf
+      PDF        -> private-full-pdf/bookN-full.pdf
+      Preview 1/2 -> optional preview images (none supplied)
+    A tick appears after each successful upload.
+3.6 Write down the book ID (shown in the admin list or in the address of
+    the public book page /books/<id>).
+3.7 PREPARE THE READER PAGES (SSH) - important for speed:
+      cd ~/domains/victorytodayeducation.com/vtee-backend
+      php scripts/prerender_book.php <book-id>
+    It prints progress every 20 pages and ends with exit code 0.
+    Time measured locally: about 3 seconds per page, so roughly 8-9
+    minutes per book. It can run while the site is live.
+    Disk: the prepared pages use about 45 MB per book (book 2: 176 pages,
+    44 MB) in vtee-backend/storage/books/<id>/pages/.
+    Why: without it, the FIRST customer to open each page waits 3-6
+    seconds for that page to be created; afterwards it opens in about
+    0.01 seconds.
+    To prepare all books at once: php scripts/prerender_book.php all
+    If it reports "pdfinfo"/"pdftoppm" errors, the server lacks the
+    reader programs (README.txt section 4).
+3.8 Press "Publish". The book now shows on https://victorytodayeducation.com/books
+3.9 Check (TESTING-CHECKLIST.txt section C): cover shows, prices correct,
+    index opens.
+
+
+----------------------------------------------------------------------
+4. CHANGING A BOOK LATER
+----------------------------------------------------------------------
+
+- Price / title / description / category: Edit > Save Changes. Prices
+  already paid in past orders do not change.
+- New cover or index: choose the new file in the Files column.
+- NEW FULL PDF: choose it in the PDF column. The server replaces the
+  private file and deletes the old reader pages automatically. Then run
+  prerender_book.php <book-id> again (step 3.7).
+- Hide a book from the shop: "Unpublish" (buyers keep access) or
+  "Archive" (removed from the admin list; "Show archived" brings it
+  back). Books are never deleted, because orders refer to them.
+
+
+----------------------------------------------------------------------
+5. SECURITY CHECKS AFTER PUBLISHING
+----------------------------------------------------------------------
+
+These must all FAIL to download (404 or 403):
+  https://victorytodayeducation.com/uploads/books/<id>/book.pdf
+  https://victorytodayeducation.com/api/uploads/books/<id>/book.pdf
+  https://victorytodayeducation.com/api/books/<id>/read/pages/1
+      (without logging in -> 401)
+The cover and index addresses (shown in the admin list) must work.
