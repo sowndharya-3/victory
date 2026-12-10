@@ -146,6 +146,70 @@ class PdfPageRenderer
         }
     }
 
+    /**
+     * Hosts without poppler (shared hosting): the admin panel renders the PDF in the browser and uploads every page
+     * as a JPEG into storage/books/{id}/pages-upload/ (page 1 starts a fresh upload), then commitPages() swaps the
+     * complete set in as the reader's page cache and records the page count. The full PDF is not needed on the host.
+     */
+    public static function stagingPath(int $bookId, int $page): string
+    {
+        self::assertId($bookId);
+        if ($page < 1 || $page > self::MAX_PAGES) {
+            throw new ApiException('Invalid page number', 400, 'validation_error');
+        }
+        $dir = self::ROOT . "/$bookId/pages-upload";
+        if ($page === 1) {
+            self::removeFlatDir($dir);
+        }
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            self::fail("mkdir pages-upload book $bookId");
+        }
+        return "$dir/$page.jpg";
+    }
+
+    /** Makes the uploaded pages 1..$count the reader's pages. Refuses an incomplete upload; the old pages stay until then. */
+    public static function commitPages(int $bookId, int $count): void
+    {
+        self::assertId($bookId);
+        if ($count < 1 || $count > self::MAX_PAGES) {
+            throw new ApiException('Invalid page count', 400, 'validation_error');
+        }
+        $base = self::ROOT . "/$bookId";
+        $staging = "$base/pages-upload";
+        for ($p = 1; $p <= $count; $p++) {
+            clearstatcache(true, "$staging/$p.jpg");
+            if (!is_file("$staging/$p.jpg") || filesize("$staging/$p.jpg") === 0) {
+                throw new ApiException("Page $p is missing: upload the pages again", 409, 'pages_incomplete');
+            }
+        }
+        $live = "$base/pages";
+        $old = "$base/pages-old-" . bin2hex(random_bytes(6));
+        if (is_dir($live) && !rename($live, $old)) {
+            self::busy("commit pages book $bookId: cannot move old pages");
+        }
+        if (!rename($staging, $live)) {
+            if (is_dir($old)) {
+                @rename($old, $live);
+            }
+            self::busy("commit pages book $bookId: cannot move new pages");
+        }
+        Db::connection()->prepare('UPDATE books SET page_count = ? WHERE id = ?')->execute([$count, $bookId]);
+        @unlink("$base/info.failed");
+        self::removeFlatDir($old);
+    }
+
+    /** Deletes a directory of plain files (page images, markers, locks, temp files). */
+    private static function removeFlatDir(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+        foreach (glob("$dir/{,.}[!.]*", GLOB_BRACE) ?: [] as $file) {
+            @unlink($file);
+        }
+        @rmdir($dir);
+    }
+
     /** A new PDF was uploaded: forget the page count, rendered pages, failure markers and render leftovers. */
     public static function invalidate(int $bookId): void
     {

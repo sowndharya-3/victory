@@ -48,6 +48,8 @@ $router->post('/api/admin/books/{id}/index', [$adminBooks, 'uploadIndex']);
 $router->post('/api/admin/books/{id}/preview-pages/{pageNumber}', [$adminBooks, 'uploadPreviewPage']);
 $router->delete('/api/admin/books/{id}/preview-pages/{pageNumber}', [$adminBooks, 'deletePreviewPage']);
 $router->post('/api/admin/books/{id}/pdf', [$adminBooks, 'uploadPdf']);
+$router->post('/api/admin/books/{id}/reader-pages/commit', [$adminBooks, 'commitReaderPages']);
+$router->post('/api/admin/books/{id}/reader-pages/{pageNumber}', [$adminBooks, 'uploadReaderPage']);
 
 $router->get('/api/checkout/quote', [new CheckoutController(), 'quote']);
 $router->get('/api/referral/validate/{code}', [new ReferralController(), 'validate']);

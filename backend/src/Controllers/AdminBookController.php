@@ -12,8 +12,16 @@ use App\Validation\Validator;
 
 class AdminBookController
 {
-    private const UPLOAD_PUBLIC_DIR = __DIR__ . '/../../public/uploads/books';
     private const UPLOAD_PRIVATE_DIR = __DIR__ . '/../../storage/books';
+
+    /**
+     * Public uploads (covers, index files, previews) go under the folder the web server serves /api from:
+     * backend/public normally, or public_html/api on shared hosting, whose index.php defines VTEE_PUBLIC_DIR.
+     */
+    private static function uploadPublicDir(): string
+    {
+        return (defined('VTEE_PUBLIC_DIR') ? VTEE_PUBLIC_DIR : __DIR__ . '/../../public') . '/uploads/books';
+    }
 
     public function list(): void
     {
@@ -115,7 +123,7 @@ class AdminBookController
         $book = $this->findOrFail($id);
         $bookId = (int)$book['id'];
         $ext = FileValidator::validateImage($_FILES['file'] ?? []);
-        $dir = self::UPLOAD_PUBLIC_DIR . "/{$bookId}";
+        $dir = self::uploadPublicDir() . "/{$bookId}";
         if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
             throw new ApiException('Failed to create upload directory', 500, 'upload_failed');
         }
@@ -134,7 +142,7 @@ class AdminBookController
         $book = $this->findOrFail($id);
         $bookId = (int)$book['id'];
         $ext = FileValidator::validateImageOrPdf($_FILES['file'] ?? []);
-        $dir = self::UPLOAD_PUBLIC_DIR . "/{$bookId}";
+        $dir = self::uploadPublicDir() . "/{$bookId}";
         if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
             throw new ApiException('Failed to create upload directory', 500, 'upload_failed');
         }
@@ -154,7 +162,7 @@ class AdminBookController
         $bookId = (int)$book['id'];
         $page = $this->validatePageNumber($pageNumber);
         $ext = FileValidator::validateImage($_FILES['file'] ?? []);
-        $dir = self::UPLOAD_PUBLIC_DIR . "/{$bookId}";
+        $dir = self::uploadPublicDir() . "/{$bookId}";
         if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
             throw new ApiException('Failed to create upload directory', 500, 'upload_failed');
         }
@@ -198,6 +206,35 @@ class AdminBookController
         echo json_encode(['pdfUploaded' => true]);
     }
 
+    /** One page image of the secure reader, rendered in the admin's browser (hosts without poppler). */
+    public function uploadReaderPage(string $id, string $pageNumber): void
+    {
+        AuthMiddleware::requireRole(['admin']);
+        $bookId = (int)$this->findOrFail($id)['id'];
+        if (!preg_match('/^[1-9][0-9]{0,3}\z/', $pageNumber)) {
+            throw new ApiException('Invalid page number', 400, 'validation_error');
+        }
+        if (FileValidator::validateImage($_FILES['file'] ?? []) !== 'jpg') {
+            throw new ApiException('Reader pages must be JPEG images', 400, 'invalid_file');
+        }
+        $target = PdfPageRenderer::stagingPath($bookId, (int)$pageNumber);
+        if (!move_uploaded_file($_FILES['file']['tmp_name'], $target)) {
+            throw new ApiException('Failed to save uploaded file', 500, 'upload_failed');
+        }
+        echo json_encode(['pageNumber' => (int)$pageNumber]);
+    }
+
+    /** All pages uploaded: they become the reader's pages for this book. */
+    public function commitReaderPages(string $id): void
+    {
+        AuthMiddleware::requireRole(['admin']);
+        $bookId = (int)$this->findOrFail($id)['id'];
+        $data = json_decode(file_get_contents('php://input'), true);
+        $count = is_array($data) && is_int($data['pageCount'] ?? null) ? $data['pageCount'] : 0;
+        PdfPageRenderer::commitPages($bookId, $count);
+        echo json_encode(['readerPageCount' => $count]);
+    }
+
     public function deletePreviewPage(string $id, string $pageNumber): void
     {
         AuthMiddleware::requireRole(['admin']);
@@ -209,7 +246,7 @@ class AdminBookController
         $stmt->execute(['book_id' => $id, 'page_number' => $page]);
         $row = $stmt->fetch();
         if ($row) {
-            $path = self::UPLOAD_PUBLIC_DIR . "/{$bookId}/" . basename($row['file_path']);
+            $path = self::uploadPublicDir() . "/{$bookId}/" . basename($row['file_path']);
             if (file_exists($path)) {
                 unlink($path);
             }
@@ -331,6 +368,7 @@ class AdminBookController
             'hasCover' => $row['cover_url'] !== null,
             'hasIndex' => $row['index_file_path'] !== null,
             'hasPdf' => $row['digital_file_path'] !== null,
+            'readerPageCount' => $row['page_count'] !== null ? (int)$row['page_count'] : null,
             'previewPageCount' => isset($row['preview_page_count']) ? (int)$row['preview_page_count'] : null,
         ];
     }

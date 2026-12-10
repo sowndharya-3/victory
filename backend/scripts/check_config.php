@@ -119,21 +119,26 @@ try {
 }
 
 $backend = realpath(__DIR__ . '/..');
-$webRoot = realpath("$backend/public");
+// Shared hosting: public_html/api is a real folder with a small index.php (VTEE_PUBLIC_DIR); otherwise backend/public.
+$sharedApi = realpath("$backend/../public_html/api");
+$webRoot = $sharedApi !== false && is_file("$sharedApi/index.php") && !is_link("$backend/../public_html/api") ? $sharedApi : realpath("$backend/public");
 $storage = realpath("$backend/storage/books");
+ok(!str_contains($backend . '/', '/public_html/'), 'backend folder is outside public_html (not downloadable from the website)');
+ok(is_file("$backend/../public_html/api/index.php"), 'public_html/api is connected (api folder or link next to this backend)', 'WARN');
 ok($storage !== false && is_dir($storage) && is_writable($storage), 'storage/books exists and is writable by this user (run as the PHP-FPM user)');
 ok($storage !== false && $webRoot !== false && !str_starts_with($storage . '/', $webRoot . '/'), 'storage/books is outside the web root');
 $uploads = realpath("$webRoot/uploads");
-ok($uploads !== false && is_writable($uploads), 'public/uploads exists and is writable (covers, previews, index files)');
+ok($uploads !== false && is_writable($uploads), 'uploads folder exists and is writable (covers, previews, index files): ' . ($webRoot === $sharedApi ? 'public_html/api/uploads' : 'public/uploads'));
 
+// Optional: with poppler-utils the server renders reader pages itself; without it (shared hosting) the admin
+// panel prepares the pages in the browser ("Reader pages from PDF"). Either way the reader works.
 foreach (['pdfinfo', 'pdftoppm'] as $tool) {
     $found = false;
     foreach (explode(':', (string) getenv('PATH') ?: '/usr/bin:/bin') as $dir) {
         $found = $found || is_executable("$dir/$tool");
     }
-    ok($found, "$tool installed (poppler-utils)");
+    item('INFO', "$tool " . ($found ? 'installed: the server can also render reader pages' : 'not installed: prepare reader pages in Admin > Books ("Reader pages from PDF")'));
 }
-ok(is_executable('/usr/bin/prlimit'), 'prlimit available (reader resource limits)', 'WARN');
 
 echo $fails ? "\n$fails check(s) FAILED.\n" : "\nAll required checks passed.\n";
 exit($fails ? 1 : 0);
