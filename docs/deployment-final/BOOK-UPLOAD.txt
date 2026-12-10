@@ -48,14 +48,18 @@ book-assets/
 |   |                                            147 KB, web optimised)
 |   |-- cover/book1-cover-original-high-res.jpg  keep; do not upload
 |   |-- preview/book1-index.pdf                  index / table of contents
-|   `-- private-full-pdf/book1-full.pdf          PRIVATE full book
+|   `-- private-full-pdf/book1-full.pdf          PRIVATE full book (*)
 `-- book-2/   (POCSO Act: An Easy Complete Guide for All, Law (English),
     |          176 pages)
     |-- cover/book2-cover.jpg                    UPLOAD this (720 px,
     |                                            112 KB)
     |-- cover/book2-cover-original-high-res.jpg  keep; do not upload
     |-- preview/book2-index.pdf
-    `-- private-full-pdf/book2-full.pdf          PRIVATE full book
+    `-- private-full-pdf/book2-full.pdf          PRIVATE full book (*)
+
+(*) The private-full-pdf folders are NOT in the deployment package. They
+    come separately in VTEE-PRIVATE-BOOK-PDFS-v1.1.0.zip. Keep that file
+    only on the admin's computer; it is used in step 3.5.
 
 Why web-sized covers: the website shows covers at most 360 px wide. The
 original covers are 1075 x 1521 px (402 KB and 294 KB) and slowed the

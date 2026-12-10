@@ -73,8 +73,12 @@ VTEE-FINAL-DEPLOYMENT-v1.1.0/
 |-- documentation/            these 9 text files
 |
 `-- book-assets/              the two approved books
-    |-- book-1/  cover/  preview/  private-full-pdf/
-    `-- book-2/  cover/  preview/  private-full-pdf/
+    |-- book-1/  cover/  preview/
+    `-- book-2/  cover/  preview/
+
+The two FULL book PDFs are supplied SEPARATELY in the private file
+VTEE-PRIVATE-BOOK-PDFS-v1.1.0.zip (only for the admin's computer, for
+"Reader pages from PDF"; never uploaded to the server).
 
 Not included on purpose: source code (src/ of the React app), tests,
 node_modules, Docker files, any .env with real values, development test
