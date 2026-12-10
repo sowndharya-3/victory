@@ -1,153 +1,354 @@
 ======================================================================
-VICTORY TODAY EDUCATION - POST-DEPLOYMENT TESTING CHECKLIST
-TESTING-CHECKLIST.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+VICTORY TODAY EDUCATION - END-TO-END TEST CHECKLIST (TC-01 to TC-40)
+TESTING-CHECKLIST.txt  (package VTEE-FINAL-DEPLOYMENT-v1.1.0)
 ======================================================================
 
-Tick each box. Write the date and the tester's name at the end. Stop and
-report any failure (with a screenshot WITHOUT passwords, keys or full
-access codes). Test on a desktop browser AND a mobile phone.
+Who: the deployment team, on the HOSTINGER server, after
+DEPLOY-HOSTINGER.txt steps 1-13, with Razorpay in TEST mode (rzp_test_
+keys) and throw-away test e-mail addresses.
 
-Use throw-away e-mail addresses for test customers. Razorpay must be in
-TEST mode with rzp_test_ keys for sections D to F.
+For every test fill in: Actual result, Status (Pass / Fail / Not
+Tested), Environment (e.g. "Hostinger, Chrome 131, Windows" or
+"Hostinger, Android phone"), Evidence (screenshot file name - NEVER show
+passwords, keys, full access codes or customer data), Remaining issue.
 
+"Before delivery" shows what the developer already checked on
+10 Dec 2026, NOT on Hostinger:
+  SIM   = hosting simulation on the developer's computer: PHP 8.2 Apache
+          + MariaDB 10.11, uploaded like File Manager, database imported
+          like phpMyAdmin, admin created by SQL, NO SSH, NO symbolic link,
+          NO poppler. Razorpay window replaced by a local stub (the
+          server's real signature check ran). This is NOT Razorpay Test
+          Mode and NOT the hosted site.
+  AUTO  = automated backend/frontend test suites (local).
+  -     = not testable before deployment.
+Evidence of SIM runs: e2e-evidence/sim-v110-20261210 (kept by the
+developer, outside GitHub): e2e-results.log (56/56), hosting-checks.log
+(42/42), 6 screenshots.
 
-A. SERVER AND SECURITY
-----------------------
-[ ] A1  php scripts/check_config.php : no FAIL line
-[ ] A2  https://victorytodayeducation.com/api/health -> {"status":"ok"}
-[ ] A3  https://victorytodayeducation.com/vtee-backend/config/env.php -> shows
-        the website home page (not a blank page, not PHP output)
-[ ] A4  https://victorytodayeducation.com/api/.env -> 404
-        https://victorytodayeducation.com/api/.htaccess -> 403 or 404
-[ ] A5  https://victorytodayeducation.com/api/src/routes.php -> 404
-[ ] A6  http:// (without s) redirects to https://
-[ ] A7  Cron job ran at least once: vtee-reconcile.log exists, no
-        "fatal" line
-
-
-B. WEBSITE (desktop and mobile)
--------------------------------
-[ ] B1  Home page loads (press Ctrl+F5 once to clear the old cache)
-[ ] B2  Header: logo left, menu right (desktop); on mobile the menu
-        button (three lines) is on the same row as the logo and opens
-        the menu with all 10 links
-[ ] B3  All icons visible (contact section, footer, WhatsApp button,
-        back-to-top arrow) - no empty boxes
-[ ] B4  Open each address directly and press refresh - page loads, no
-        404: /books  /track  /account  /my-books  /admin  /terms
-[ ] B5  No sideways scrolling on the phone on any page
-[ ] B6  Browser console (F12): no red errors (lines starting with
-        "[Report Only]" about Content-Security-Policy are warnings only)
+Format of each entry:
+  TC-xx  Title
+         Do: ...            Expected: ...
+         Before delivery: ...
+         Actual: ____________  Status: ______  Env: ________  Evidence: ____
 
 
-C. BOOKS
---------
-[ ] C1  /books shows both books with covers and prices Rs 99 / Rs 250
-[ ] C2  Book page shows title, description, both prices
-[ ] C3  Private PDF cannot be downloaded (BOOK-UPLOAD.txt section 5)
+----------------------------------------------------------------------
+A. SITE, API, BOOKS
+----------------------------------------------------------------------
+TC-01  Homepage loads correctly
+       Do: open https://victorytodayeducation.com (Ctrl+F5).
+       Expected: page with logo, menu, hero, contact; no error banner.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-02  Public API health check passes
+       Do: open /api/health
+       Expected: {"status":"ok","database":"ok","version":"1.1.0"}
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-03  Published book listing loads
+       Do: /books   Expected: both published books with prices; no
+       "temporarily unavailable" message.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-04  Book details load
+       Do: click a book   Expected: title (Tamil text correct),
+       description, online and hard-copy price.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-05  Book cover and preview load
+       Do: covers on /books; the index (preview) link on the book page.
+       Expected: cover images show; index PDF opens.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
 
 
-D. CUSTOMER ACCOUNT
--------------------
-[ ] D1  /account > "Need an account? Register" > create account -> "My
-        Orders" page appears
-[ ] D2  Log Out, then Log In with the same e-mail/password works
-[ ] D3  Wrong password shows an error, not a blank page
+----------------------------------------------------------------------
+B. CUSTOMER ACCOUNT AND ADMIN
+----------------------------------------------------------------------
+TC-06  Customer registration succeeds
+       Do: /account > "Need an account? Register".
+       Expected: "My Orders" page appears (logged in).
+       Before delivery: PASS (SIM, 1280 and 390 px)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-07  Customer login succeeds
+       Do: Log Out, then Log In with the same e-mail/password.
+       Expected: "My Orders" page.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-08  Incorrect login credentials are rejected correctly
+       Do: wrong password on /account and on /admin.
+       Expected: "Invalid email or password" style message; no login;
+       no blank page.
+       Before delivery: PASS (SIM, API 401 + message)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-09  Admin login succeeds
+       Do: /admin with the admin login (DEPLOY step 9).
+       Expected: admin menu (Dashboard, Books, Orders ...).
+       Before delivery: PASS (SIM, admin created by SQL insert)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-10  Admin dashboard loads
+       Do: open Dashboard, Books, Customers, Referral Partners, Orders,
+       Refunds, Commissions, Settings.
+       Expected: each opens without an error message.
+       Before delivery: PASS (SIM, all 8 pages, 1280 and 390 px)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-11  Admin can add and edit a book
+       Do: Books > Add Book; Edit > change description > Save; then
+       restore. (Use a test book or archive it afterwards.)
+       Expected: changes show in the list and on /books/<id>.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-12  Admin can upload book content
+       Do: cover, index PDF, and "Reader pages from PDF" with the full
+       PDF (BOOK-UPLOAD.txt 3.5-3.6).
+       Expected: ticks; "Reader ready: N pages"; full PDF NOT on server.
+       Before delivery: PASS (SIM: book 1 169 pages, book 2 176 pages;
+       no PDF file on the host afterwards)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-13  Admin can publish and unpublish a book
+       Do: Unpublish a book, check /books, Publish again.
+       Expected: book disappears from /books and comes back.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
 
 
-E. DIGITAL PURCHASE, ACCESS CODE, READER, MY BOOKS (Razorpay TEST mode)
-------------------------------------------------------------------------
-[ ] E1  Checkout: "Pay with Razorpay" stays disabled until the "all
-        purchases are final" box is ticked
-[ ] E2  Real Razorpay window opens; pay with a Razorpay TEST card
-[ ] E3  "Payment received" page shows a unique access code
-[ ] E4  "Redeem to My Books" -> "Added to My Books"
-[ ] E5  My Books lists the book; "Read Book" opens the reader; pages show
-        with the "Licensed to <e-mail>" watermark; next/previous page
-        works; pages open quickly (after prerender_book.php)
-[ ] E6  A second customer cannot open the first customer's reader page
-        (shows "You don't have access"); logged out -> "Log in to read
-        this book"
-[ ] E7  Redeeming the same code again is refused
-[ ] E8  Buying the same digital book again is refused ("You already own
-        this book")
+----------------------------------------------------------------------
+C. DIGITAL PURCHASE (Razorpay TEST mode)
+----------------------------------------------------------------------
+TC-14  Digital book checkout opens correctly
+       Do: Buy (digital). Expected: breakdown shown; "Pay with
+       Razorpay" disabled until "all purchases are final" is ticked;
+       the real Razorpay TEST window opens.
+       Before delivery: PASS (SIM, stub window) - real window NOT TESTED
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-15  Successful Razorpay test payment is verified
+       Do: pay with a Razorpay test card / test UPI success.
+       Expected: "Payment received"; Razorpay dashboard shows the payment
+       captured; webhook delivery log HTTP 200.
+       Before delivery: NOT TESTED with Razorpay (SIM stub + AUTO only:
+       server signature check accepts a correctly signed payment)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-16  Failed Razorpay payment does not grant access
+       Do: use a Razorpay test FAILURE method.
+       Expected: order not paid, no access code, retry possible.
+       Before delivery: AUTO only (orders suite: bad signature / failed
+       payment give no code). With Razorpay: NOT TESTED
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-17  Cancelled payment does not grant access
+       Do: open the Razorpay window and close it without paying.
+       Expected: order stays pending, then expires (cron); no code.
+       Before delivery: AUTO only (pending/expired orders give no code).
+       With Razorpay: NOT TESTED
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-18  Duplicate webhook does not create duplicate orders
+       Do: Razorpay dashboard > Webhooks > Redeliver payment.captured.
+       Expected: response {"status":"duplicate"}; one order, one code.
+       Before delivery: AUTO only (signed duplicate webhook test).
+       With Razorpay: NOT TESTED
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-19  Secure book access code is generated
+       Expected: after TC-15, "Payment received" shows a unique code.
+       Before delivery: PASS (SIM, after stub payment)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-20  Purchased book appears in My Books
+       Do: "Redeem to My Books", then /my-books.
+       Expected: "Added to My Books"; book listed with "Read Book".
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-21  Valid customer can read the purchased book
+       Do: Read Book; next/previous page.
+       Expected: pages show with "Licensed to <e-mail>" watermark.
+       Before delivery: PASS (SIM, reader pages prepared in browser)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-22  Invalid access code is rejected
+       Do: redeem AAAA-BBBB-CCCC-DDDD; redeem a used code again.
+       Expected: clear error, nothing added.
+       Before delivery: PASS (SIM, API 400)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-23  Another customer cannot access the purchased book
+       Do: log in as a second test customer, open /read/<id>.
+       Expected: "You don't have access" (API 403).
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-24  Direct private PDF URL access is denied
+       Do: open /uploads/books/<id>/book.pdf,
+       /api/uploads/books/<id>/book.pdf,
+       /vtee-backend/storage/books/<id>/pages/1.jpg
+       Expected: 404 or the website home page; never a PDF or image.
+       In File Manager: no full book PDF anywhere on the host.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-25  Direct reader page requests require authorization
+       Do: logged out, open /api/books/<id>/read/pages/1
+       Expected: HTTP 401 JSON, no image.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
 
 
-F. RAZORPAY TEST-MODE CHECKS (see RAZORPAY-SETUP.txt)
------------------------------------------------------
-[ ] F1  Razorpay dashboard > Webhooks > delivery log: payment.captured
-        delivered with HTTP 200
-[ ] F2  "Redeliver" the same event -> response {"status":"duplicate"},
-        no second access code
-[ ] F3  Failed test payment -> order shows failed, no access code; retry
-        with a success method works
-[ ] F4  Close the payment window right after paying -> the order still
-        becomes paid within a minute (webhook)
-[ ] F5  Amount in the Razorpay dashboard = order total in the admin panel
-[ ] F6  Admin exception refund (Orders > order > "Refund this order",
-        reason e.g. "duplicate payment") -> Razorpay shows a full refund;
-        order becomes refunded; the customer's reader shows "Access
-        revoked"; the code shows revoked
-[ ] F7  Referral commission of a refunded order is unchanged (owner rule)
+----------------------------------------------------------------------
+D. HARD COPY
+----------------------------------------------------------------------
+TC-26  Hard-copy checkout works
+       Do: checkout > Hard Copy > address > pay (TEST).
+       Expected: wrong phone/pincode shows field errors; after payment a
+       tracking code is shown. Shipping/GST = owner's settings [OWNER].
+       Before delivery: PASS (SIM, stub payment)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-27  Hard-copy order appears in the admin panel
+       Expected: Admin > Orders lists it with address.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-28  Admin can update order status
+       Do: set Processing, then Shipped with courier + tracking number.
+       Expected: saved without error.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-29  Customer can track the corresponding order
+       Do: /track with the tracking code.
+       Expected: status Shipped, courier, tracking number; address and
+       phone NOT shown.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
 
 
-G. HARD-COPY ORDER
-------------------
-[ ] G1  Checkout > "Hard Copy" > address form; wrong phone/pincode shows
-        an error next to the field
-[ ] G2  Pay with a TEST card -> "Payment received" with a tracking code
-[ ] G3  /track with that code shows "Order Confirmed"
-[ ] G4  Admin > Orders > order > set Shipped with courier + tracking
-        number -> /track shows them
-[ ] G5  Shipping charge and GST on the breakdown match the owner's
-        settings [OWNER values; currently 0 / 0 percent placeholders]
+----------------------------------------------------------------------
+E. REFERRAL, CONTACT, E-MAIL
+----------------------------------------------------------------------
+TC-30  Referral partner registration works
+       Do: "Become a Referral Partner" form.
+       Expected: success message; application in Admin > Referral
+       Partners.
+       Before delivery: PASS (SIM)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-31  Existing referral functionality works
+       Do: approve the application; buy through ?ref=CODE (TEST).
+       Expected: partner gets a code; commission recorded with the
+       approved rate (unchanged business rules).
+       Before delivery: PASS (SIM: approve, code validates);
+       commission on a real TEST payment NOT TESTED; AUTO covers it
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-32  Contact form submission works
+       Do: send a valid enquiry; also try empty fields.
+       Expected: field errors for empty fields; success message.
+       Before delivery: PARTIAL (SIM has no mail server: form shows an
+       error and keeps the text - never a false "sent")
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-33  Actual SMTP email delivery succeeds
+       Expected: the enquiry arrives at info@victorytodayeducation.com
+       (check spam); Reply goes to the visitor's address.
+       Before delivery: NOT TESTED (needs the mailbox password)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
 
 
-H. REFERRAL PARTNERS
---------------------
-[ ] H1  "Become a Referral Partner" form submits
-[ ] H2  Admin > Referral Partners > approve -> partner gets a code
-[ ] H3  Buying through the partner link (?ref=CODE) records Rs 25
-        commission in Admin > Commissions
+----------------------------------------------------------------------
+F. DEVICES, ROUTES, ERRORS, SESSIONS, REGRESSION
+----------------------------------------------------------------------
+TC-34  Mobile website functionality works
+       Do: TC-01..TC-29 main flow on a phone.
+       Expected: menu button opens all links; no sideways scrolling.
+       Before delivery: PASS (SIM at 390 px, full flow)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-35  Tablet and desktop functionality works
+       Expected: layout correct at ~768 px (tablet) and 1280+ px.
+       Before delivery: desktop PASS (SIM 1280 px); tablet NOT TESTED in
+       v1.1.0 (layout unchanged since v1.0.1, checked then at 900 px)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-36  Refreshing frontend routes does not produce routing errors
+       Do: open and refresh /books /books/1 /track /account /my-books
+       /admin /admin/orders /read/2 /terms /checkout/2
+       Expected: page loads, no 404.
+       Before delivery: PASS (SIM, all 10)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-37  No unexpected API 404 or 500 responses
+       Do: F12 > Network during TC-01..TC-33.
+       Expected: /api/... answers JSON; no 404 HTML page, no 500.
+       Before delivery: PASS (SIM; no console errors in the full flow)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-38  Logout and expired authentication are handled correctly
+       Do: Log Out; then press Back and reload /my-books.
+       Expected: asks to log in; an expired/invalid session shows
+       "Please log in again" (API 401), never a crash.
+       Before delivery: PASS (SIM logout; invalid token -> 401; AUTO)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-39  Existing approved functionalities remain unaffected
+       Expected: design, policies, prices, commission rules, contact
+       e-mail address as approved; Settings values unchanged.
+       Before delivery: PASS (AUTO: backend 17 suites, HTTP 23/23,
+       books 52/52, orders 289/289, frontend 198/198; SIM full flow)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
+
+TC-40  Production release remains functional after redeployment
+       Do: upload the same package again exactly as DEPLOY steps 3-4
+       (keeping .env, storage/, api/uploads/), then TC-02, TC-05, TC-21.
+       Expected: health OK; covers and reader pages still there.
+       Before delivery: PASS (SIM redeploy kept covers, books, pages)
+       Actual: ____________  Status: ______  Env: ________  Evidence: ____
 
 
-I. ADMIN PANEL
---------------
-[ ] I1  /admin login works; wrong password is refused
-[ ] I2  Each page opens without error: Dashboard, Books, Customers,
-        Referral Partners, Orders, Refunds, Commissions, Settings
-[ ] I3  Customers shows the test customers; Orders shows the test orders
-[ ] I4  Settings: commission, GST and shipping values visible and
-        editable (do not change without the owner)
+----------------------------------------------------------------------
+G. ADDITIONAL SECURITY CHECKS (hosted)
+----------------------------------------------------------------------
+[ ] S1  http:// redirects to https://
+[ ] S2  /vtee-backend/.env and /vtee-backend/config/env.php show the
+        website home page (no settings)
+[ ] S3  /api/.env -> 404, /api/.htaccess -> 403 or 404,
+        /api/index.php -> JSON 404 (no PHP source)
+[ ] S4  A customer login cannot open /api/admin/orders (403)
+[ ] S5  check_config.log, admin.log and the one-time cron jobs deleted
+[ ] S6  No zip, .sql, backup or .env file inside public_html
+[ ] S7  Admin exception refund (TEST): Razorpay shows the refund; reader
+        shows "Access revoked"; commission unchanged (owner rule)
+[ ] S8  Reconcile cron: vtee-reconcile.log has no "fatal" line
+Before delivery: S2-S4 and S6 PASS (SIM); S1, S5, S7, S8 NOT TESTED.
 
 
-J. CONTACT FORM
----------------
-[ ] J1  Empty or wrong fields show errors next to the fields
-[ ] J2  Valid enquiry -> success message AND the e-mail arrives at
-        info@victorytodayeducation.com (check spam too); replying goes
-        to the visitor's address
-[ ] J3  If SMTP is wrong, the form shows an error and keeps the typed
-        text (never a false "sent" message)
-
-
-K. SPEED (optional, recommended)
---------------------------------
-[ ] K1  Chrome DevTools > Lighthouse > Mobile on the home page and /books.
-        Record Performance score: home ____  books ____
+----------------------------------------------------------------------
+H. PERFORMANCE (hosted, record the numbers)
+----------------------------------------------------------------------
+Chrome DevTools > Network (Disable cache) / Lighthouse Mobile:
+  Home page load ______ s   Lighthouse mobile score ______
+  /books load ______ s      /api/books response ______ ms
+  /api/health ______ ms     Customer login response ______ ms
+  Admin dashboard ______ s  Index preview open ______ s
+  Reader page image ______ ms (first page and a later page)
+  hPanel > Hosting > Resource usage: CPU / memory / entry processes
+  during the tests ______
+Before delivery: measured only locally (not representative of hosting).
 
 
 Tested by: ____________________   Date: ______________
 Result sent to the owner on: ______________
-
-
-======================================================================
-WHAT WAS ALREADY TESTED BEFORE DELIVERY (local computer, 1 Dec 2026)
-======================================================================
-[CONFIRMED - LOCAL] All automated backend tests on MySQL 8 and MariaDB
-10.11, all 192 frontend tests, the production build, and browser runs
-of sections B, C, D, E (simulated Razorpay window), G1-G3, I and J3 at
-desktop (1280 px) and mobile (390 px) widths.
-[NOT YET TESTED] Real Razorpay (sections E2, F), real e-mail delivery
-(J2), and anything on the Hostinger server (A, B on the live address).
-Those can only be done after deployment with real credentials.

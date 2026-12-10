@@ -1,6 +1,6 @@
 ======================================================================
 VICTORY TODAY EDUCATION - DATABASE SETUP
-DATABASE-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+DATABASE-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.1.0)
 ======================================================================
 
 
@@ -22,8 +22,9 @@ database.
        on existing tables or duplicate the settings rows).
 
   Not sure which? In phpMyAdmin, an empty database (no tables) = case A.
-  Tables present = case B; php scripts/check_config.php then shows each
-  "migration 00X ... applied" line as PASS (applied) or FAIL (missing).
+  Tables present = case B; check_config.php (run through a one-time Cron
+  Job, DEPLOY-HOSTINGER step 8) then shows each "migration 00X ...
+  applied" line as PASS (applied) or FAIL (missing).
 
 Both ways produce the same final structure (verified). Nothing in this
 package deletes tables, columns or data.
@@ -83,8 +84,8 @@ compared) on both MySQL 8 and MariaDB 10.11 [CONFIRMED].
 3.3 Do NOT also run the migrations on this database (01-schema.sql
     already contains them).
 3.4 The database starts empty: no customers, orders or test data. The
-    admin user is created with scripts/seed_admin.php (DEPLOY step 10).
-3.5 Check after .env is filled:  php scripts/check_config.php  must show
+    admin user is created as in section 8 (DEPLOY step 9).
+3.5 Check after .env is filled: check_config.php (DEPLOY step 8) must show
     "database reachable" and "migration 001 ... 008 applied" as PASS.
 
 
@@ -94,7 +95,7 @@ compared) on both MySQL 8 and MariaDB 10.11 [CONFIRMED].
 
 4.1 Export a full backup in phpMyAdmin first.
 4.2 Run migrations/premigration_checks.sql (read-only) and review it.
-4.3 php scripts/check_config.php shows which migrations are already
+4.3 check_config.php (DEPLOY step 8) shows which migrations are already
     applied. Run ONLY the missing ones, in number order.
 4.4 Undo instructions: migrations/ROLLBACK.md.
 
@@ -203,3 +204,29 @@ blocked by the database (books are archived instead, in the admin panel).
     empty; development test data is not included in this package.
 7.6 Migrations: all 8 are still needed for upgrading an existing
     database; a new database uses 01-schema.sql instead.
+
+
+----------------------------------------------------------------------
+8. CREATE THE ADMIN USER WITHOUT SSH
+----------------------------------------------------------------------
+
+Passwords are stored only as a bcrypt hash. Never put a plain password
+into the database, the frontend, the source code or a document.
+
+Way A - phpMyAdmin (recommended):
+  The developer sends the owner/deployment team, PRIVATELY, a file
+  CREATE-ADMIN.sql of this form (one line, hash made with PHP
+  password_hash, PASSWORD_DEFAULT):
+    INSERT INTO admins (username, password_hash)
+    VALUES ('<username>', '$2y$10$<rest-of-hash>');
+  phpMyAdmin > select the database > SQL > paste > Go.
+  The password itself is handed over separately (password manager).
+
+Way B - one-time Cron Job (DEPLOY-HOSTINGER step 9.2):
+  scripts/seed_admin.php <username> <password> creates the admin
+  (password at least 12 characters, 16+ recommended). Delete the cron
+  job and its log right after it ran: they contain the password.
+  Add --reset as third word to set a new password for an existing admin.
+
+Forgotten admin password: Way B with --reset, or Way A with
+  UPDATE admins SET password_hash='<new hash>' WHERE username='<username>';

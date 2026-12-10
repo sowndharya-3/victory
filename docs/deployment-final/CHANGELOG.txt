@@ -1,10 +1,80 @@
 ======================================================================
 VICTORY TODAY EDUCATION - CHANGELOG
-CHANGELOG.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+CHANGELOG.txt  (package VTEE-FINAL-DEPLOYMENT-v1.1.0)
 ======================================================================
 
-Version v1.0.1 - 1 December 2026  (LATEST APPROVED PACKAGE - supersedes
-v1.0.0; do not deploy v1.0.0)
+Version v1.1.0 - 10 December 2026  (LATEST - supersedes v1.0.1 and
+v1.0.0; do not deploy older packages)
+
+  PROBLEM: on the live site every page that needs data (Books, Account,
+  Registration, Login, My Books, Referral Partner, Track Order, Admin
+  login) showed "Request failed".
+
+  ROOT CAUSE [CONFIRMED on the live site, 10 Dec 2026]:
+  - The website build was correct and called
+    https://victorytodayeducation.com/api/...
+  - /api did not exist on the server: every /api request got Hostinger's
+    HTML "404 Not Found" page. The website could not read it as an API
+    answer and showed "Request failed".
+  - The backend was uploaded INSIDE public_html (public_html/vtee-backend)
+    and PHP ran there, so PHP, database and code were not the problem.
+  - Earlier packages connected /api with a symbolic link created over SSH
+    (ln -s ../vtee-backend/public api). Without SSH that step was never
+    done, and nothing else could replace it.
+
+  WHY IT HAPPENED AGAIN AND AGAIN:
+  - Every earlier test ran on the developer's computer or a VPS-style
+    setup where the symbolic link (and poppler for the reader) existed,
+    so the failure could not appear before delivery.
+  - The deployment instructions depended on SSH, symbolic links and
+    server programs (poppler) that the Hostinger shared plan used by the
+    deployment team does not offer. Each new package repeated the same
+    dependency.
+  - The website's generic "Request failed" text hid the real cause
+    (an HTML 404 instead of the API), and there was no version/health
+    check to confirm the API after upload.
+
+  FIX (no SSH, no symbolic link, no server programs needed):
+  - New real folder public_html/api/ (index.php + .htaccess) that is
+    uploaded like any other file and loads ../../vtee-backend. If the
+    backend folder is misplaced it answers a clear JSON 503
+    "backend_missing" instead of a 404 page.
+  - Book covers and index PDFs are stored in public_html/api/uploads.
+  - Secure reader without poppler: the admin's browser turns the full
+    PDF into page images and uploads them to private storage ("Reader
+    pages from PDF" in Admin > Books). The full PDF is never stored on
+    the host. Customers still only see watermarked single pages after
+    purchase and login.
+  - /api/health now shows {"status":"ok","database":"ok","version":"1.1.0"}
+    (no host, user or error details), so a deployment can be confirmed.
+  - Clear messages instead of "Request failed": "Could not connect to
+    the server ...", "This service is temporarily unavailable ...",
+    "Please log in again to continue." and others.
+  - check_config.php: detects a backend inside public_html (FAIL), a
+    missing public_html/api (WARN); poppler is only INFO. Runs from an
+    hPanel Cron Job.
+  - seed_admin.php can run from an hPanel Cron Job; --reset option; or
+    the admin is created with one SQL line in phpMyAdmin.
+  - All documents rewritten for hPanel only (File Manager, phpMyAdmin,
+    Cron Jobs); pre-deployment checklist, smoke test, version check,
+    backup and rollback in DEPLOY-HOSTINGER.txt; TC-01..TC-40 checklist.
+  - No database change, no design change, no change to prices,
+    commissions or business rules. Razorpay Live NOT activated.
+
+  TESTED BEFORE DELIVERY (10 Dec 2026, developer computer - NOT Hostinger):
+  - Automated: backend 17 suites pass (HTTP 23/23, books 52/52, orders
+    289/289, reader pages 17/17 + 14/14); frontend 198/198.
+  - Hosting simulation (PHP 8.2 Apache + MariaDB 10.11, no SSH, no
+    symbolic link, no poppler, database imported like phpMyAdmin, admin
+    by SQL): browser end-to-end 56/56 at 1280 px and 390 px; hosting and
+    security checks 42/42; check_config all PASS; redeploy keeps covers
+    and reader pages; both books' reader pages prepared in the browser
+    (169 pages in about 1 minute).
+  - NOT TESTED: the Hostinger server itself, real Razorpay Test Mode
+    (a local stub replaced the Razorpay window), real SMTP e-mail.
+    TESTING-CHECKLIST.txt must be completed on the server.
+
+Version v1.0.1 - 1 December 2026  (superseded by v1.1.0)
   - Contact e-mail corrected (owner approved): the website now shows
     info@victorytodayeducation.com in the footer, the contact section, the
     contact-form error message and the policy pages. The old address

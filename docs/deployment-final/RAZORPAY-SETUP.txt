@@ -1,6 +1,6 @@
 ======================================================================
 VICTORY TODAY EDUCATION - RAZORPAY PAYMENT SETUP
-RAZORPAY-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+RAZORPAY-SETUP.txt  (package VTEE-FINAL-DEPLOYMENT-v1.1.0)
 ======================================================================
 
 STATUS [CONFIRMED]: the Razorpay integration is complete in the code and
@@ -55,9 +55,9 @@ Business rules (owner decisions):
                       refund.failed
       (exactly these four; other events are ignored by the server)
 2.5 Payment capture setting: AUTOMATIC capture ON.
-2.6 Check: php scripts/check_config.php  -> no FAIL. One WARN is expected
+2.6 Check: check_config.php (DEPLOY step 8) -> no FAIL. One WARN is expected
     while testing: "RAZORPAY_KEY_ID is a live key ... currently rzp_test_".
-2.7 Run TESTING-CHECKLIST.txt section F with Razorpay TEST cards / UPI /
+2.7 Run TESTING-CHECKLIST.txt TC-14 to TC-18, TC-26 and S7 with Razorpay TEST cards / UPI /
     netbanking only (take the current test values from Razorpay's
     documentation). Never use a real card in test mode.
 
@@ -75,7 +75,7 @@ Business rules (owner decisions):
       RAZORPAY_KEY_ID=rzp_live_...
       RAZORPAY_KEY_SECRET=...
       RAZORPAY_WEBHOOK_SECRET=...   (the new live webhook secret)
-3.5 php scripts/check_config.php -> no FAIL and no "rzp_test_" warning.
+3.5 check_config.php (DEPLOY step 8) -> no FAIL and no "rzp_test_" warning.
 3.6 One small real purchase; check the order is paid and the webhook
     delivery shows HTTP 200 in the dashboard; then refund it from the
     admin panel (Orders > order > "Refund this order").

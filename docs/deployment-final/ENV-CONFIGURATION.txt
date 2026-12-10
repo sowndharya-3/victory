@@ -1,6 +1,6 @@
 ======================================================================
 VICTORY TODAY EDUCATION - SERVER SETTINGS (.env)
-ENV-CONFIGURATION.txt  (package VTEE-FINAL-DEPLOYMENT-v1.0.1)
+ENV-CONFIGURATION.txt  (package VTEE-FINAL-DEPLOYMENT-v1.1.0)
 ======================================================================
 
 This document contains NO real passwords or keys. Real values are typed
@@ -11,11 +11,12 @@ only into the server file vtee-backend/.env.
 1. CREATE THE FILE
 ----------------------------------------------------------------------
 
-1.1 On the server (SSH or File Manager):
-      cd ~/domains/victorytodayeducation.com/vtee-backend
-      cp .env.template .env
-1.2 Edit .env and fill every value in section 2.
-1.3 chmod 600 .env
+1.1 hPanel > Files > File Manager > domains/victorytodayeducation.com/
+    vtee-backend/ (turn on "Show hidden files"). Copy .env.template and
+    name the copy .env  (or upload a prepared .env file given to you
+    privately by the owner).
+1.2 Edit .env (right-click > Edit) and fill every value in section 2.
+1.3 Right-click .env > Permissions > 600 (owner read/write only).
 1.4 Rules: one setting per line, NAME=value, no spaces around "=", no
     quotes. Lines starting with # are comments.
 1.5 Never download, email, screenshot, paste in chat or commit .env.
@@ -77,13 +78,17 @@ CONTACT FORM E-MAIL
 
 
 ----------------------------------------------------------------------
-3. GENERATE THE SECRETS (on the server)
+3. GENERATE THE SECRETS (no SSH needed)
 ----------------------------------------------------------------------
 
-Run this command 3 times and use a DIFFERENT result for JWT_SECRET,
-CODE_SECRET and RAZORPAY_WEBHOOK_SECRET:
+Make 3 DIFFERENT values for JWT_SECRET, CODE_SECRET and
+RAZORPAY_WEBHOOK_SECRET (64 hex characters each). On a Windows computer
+open PowerShell and run this line 3 times:
 
-  php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+  $b=New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b|%{$_.ToString('x2')})
+
+(With SSH, this also works:  php -r "echo bin2hex(random_bytes(32)), PHP_EOL;")
+Do not use online "password generator" websites for these.
 
 Copy RAZORPAY_WEBHOOK_SECRET into the Razorpay webhook form as well.
 
@@ -92,8 +97,8 @@ Copy RAZORPAY_WEBHOOK_SECRET into the Razorpay webhook form as well.
 4. CHECK
 ----------------------------------------------------------------------
 
-  cd ~/domains/victorytodayeducation.com/vtee-backend
-  php scripts/check_config.php
+Run scripts/check_config.php once, without SSH, as described in
+DEPLOY-HOSTINGER.txt step 8 (hPanel Cron Job that writes a log file).
 
 No FAIL lines allowed. The check never prints secret values. Typical
 FAIL causes and fixes: TROUBLESHOOTING.txt problem 4.
@@ -121,4 +126,4 @@ error if VITE_API_URL is missing or points to localhost.
 ----------------------------------------------------------------------
 
 Edit .env and save. No restart is needed (it is read on every request).
-Run php scripts/check_config.php after every change.
+Run check_config.php (DEPLOY step 8) after every change.
