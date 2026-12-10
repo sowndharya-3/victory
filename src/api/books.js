@@ -49,3 +49,12 @@ export function uploadBookFile(token, id, kind, file) {
 export function uploadPreviewPage(token, id, pageNumber, file) {
   return apiRequestFile(`/api/admin/books/${id}/preview-pages/${pageNumber}`, token, file)
 }
+
+// Secure reader pages prepared in the admin's browser (hosts without server-side PDF rendering).
+export function uploadReaderPage(token, id, pageNumber, jpegBlob) {
+  return apiRequestFile(`/api/admin/books/${id}/reader-pages/${pageNumber}`, token, jpegBlob, `${pageNumber}.jpg`)
+}
+
+export function commitReaderPages(token, id, pageCount) {
+  return apiRequest(`/api/admin/books/${id}/reader-pages/commit`, { method: 'POST', token, body: { pageCount } })
+}

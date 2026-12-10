@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
   fetchAdminBooks, createBook, updateBook, publishBook, unpublishBook, archiveBook,
-  uploadBookFile, uploadPreviewPage,
+  uploadBookFile, uploadPreviewPage, uploadReaderPage, commitReaderPages,
 } from '../../api/books'
+import { publishReaderPages } from './readerPages'
 
 function AdminBooksPage() {
   const token = localStorage.getItem('vtee-admin-token')
@@ -21,6 +22,7 @@ function AdminBooksPage() {
   const [editOnline, setEditOnline] = useState('')
   const [editHardcopy, setEditHardcopy] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
+  const [readerProgress, setReaderProgress] = useState('')
 
   const load = async () => {
     setLoading(true)
@@ -102,6 +104,25 @@ function AdminBooksPage() {
     withBusy(() => uploadBookFile(token, book.id, kind, file))
   }
 
+  const handleReaderPdf = (book) => (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    withBusy(async () => {
+      try {
+        const count = await publishReaderPages(file, {
+          upload: (n, blob) => uploadReaderPage(token, book.id, n, blob),
+          commit: (n) => commitReaderPages(token, book.id, n),
+          onProgress: (n, total) => setReaderProgress(`Preparing reader pages for "${book.title}": page ${n} of ${total}… keep this tab open`),
+        })
+        setReaderProgress(`Reader ready: ${count} pages for "${book.title}".`)
+      } catch (err) {
+        setReaderProgress('')
+        throw err
+      }
+    })
+  }
+
   const handlePreviewChange = (book, pageNumber) => (e) => {
     const file = e.target.files[0]
     if (!file) return
@@ -117,6 +138,7 @@ function AdminBooksPage() {
     <div>
       <h2>Books</h2>
       {error && <p className="form-error">{error}</p>}
+      {readerProgress && <p className="form-success" role="status">{readerProgress}</p>}
       <form onSubmit={handleAdd}>
         <label htmlFor="new-title">Title</label>
         <input id="new-title" className="form-control" value={title} onChange={e => setTitle(e.target.value)} required />
@@ -169,7 +191,10 @@ function AdminBooksPage() {
                 <label>Index {book.hasIndex ? '✓' : ''}
                   <input type="file" accept="image/*,application/pdf" onChange={handleFileChange(book, 'index')} disabled={busy} />
                 </label>
-                <label>PDF {book.hasPdf ? '✓' : ''}
+                <label>Reader pages from PDF {book.readerPageCount ? `✓ ${book.readerPageCount} pages` : ''}
+                  <input type="file" accept="application/pdf" onChange={handleReaderPdf(book)} disabled={busy} />
+                </label>
+                <label>Full PDF on server (only for hosts with PDF tools) {book.hasPdf ? '✓' : ''}
                   <input type="file" accept="application/pdf" onChange={handleFileChange(book, 'pdf')} disabled={busy} />
                 </label>
                 <label>Preview 1

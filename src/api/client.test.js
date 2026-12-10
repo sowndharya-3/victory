@@ -39,3 +39,25 @@ test('apiRequest sends Authorization header when token is provided', async () =>
   const [, options] = global.fetch.mock.calls[0]
   expect(options.headers.Authorization).toBe('Bearer my-token')
 })
+
+test('network failure gives a connection message, not "Request failed"', async () => {
+  global.fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+  await expect(apiRequest('/api/books')).rejects.toMatchObject({ status: 0, code: 'network_error', message: expect.stringMatching(/Could not connect/) })
+})
+
+test("the host's HTML 404 page (API not connected) gives an unavailable message", async () => {
+  global.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.reject(new SyntaxError('HTML')) }))
+  await expect(apiRequest('/api/books')).rejects.toThrow(/temporarily unavailable/)
+})
+
+test('a 200 HTML page in place of JSON is an error, not empty data', async () => {
+  global.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('HTML')) }))
+  await expect(apiRequest('/api/books')).rejects.toMatchObject({ code: 'bad_response' })
+})
+
+test('server errors without a message get a friendly message', async () => {
+  mockFetch({}, false, 500)
+  await expect(apiRequest('/api/books')).rejects.toThrow(/temporarily unavailable/)
+  mockFetch({}, false, 429)
+  await expect(apiRequest('/api/books')).rejects.toThrow(/Too many attempts/)
+})
